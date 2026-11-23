@@ -1,5 +1,6 @@
 #include <publisher/zmq_publisher.hpp>
 #include <subscriber/zmq_subscriber.hpp>
+#include  <service/zmq_service.hpp>
 #include <advrf_middleware_core/plugin/plugin_exec.hpp>
 
 #include <atomic>
@@ -38,12 +39,18 @@ int main(int argc, char** argv)
         auto subscriber = std::make_shared<ZmqSubscriber>(context,"tcp://*:9002");
         subscriber->start();
 
+        auto service = std::make_shared<ZmqService>(context,"tcp://*:5555");
+        service->start();
+
         advrf::middleware::plugin::PluginExec exec;
         exec.register_adapter(advrf::middleware::plugin::Process{
-            "zmq_adapter_publishers", publisher_mng, std::chrono::microseconds{3000}});
+            "zmq_adapter_publisher", publisher_mng, std::chrono::microseconds{3000}});
 
         exec.register_adapter(advrf::middleware::plugin::Process{
-            "zmq_adapter_subscribers", subscriber, std::chrono::microseconds{0}});
+            "zmq_adapter_subscriber", subscriber, std::chrono::microseconds{0}});
+
+        exec.register_adapter(advrf::middleware::plugin::Process{
+            "zmq_adapter_service", service, std::chrono::microseconds{0}});
 
         exec.start();
 

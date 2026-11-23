@@ -13,88 +13,27 @@
 
 namespace advrf::middleware::adapters::service
 {
+class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
+    public:
+    AdapterServiceServer() = default;
+    virtual ~AdapterServiceServer() = default;
 
-struct ServiceResult
-{
-    bool success = false;
-    bool outcome_unknown = false;
-    std::string message;
-    iit::advrf::Cmd_reply reply;
+    /// Connect to the shared-memory service.
+    bool start() override {
+        if (!client_transport().initialize_service()) {
+            LOG_ERROR("Failed to open ready EtherCAT Serivice shared memory '{}'", SHM_SRV_NAME);
+            return false;
+        }
+        return true;
+    }
+
+    bool is_ok() const override { return client_transport().service_is_ok(); }
+    void close() override {}
+    template <typename Proto> bool push_request(Proto request) {
+        return client_transport().push_request(request);
+    }
+    template <typename Proto> bool try_pop_reply(Proto &reply) {
+        return client_transport().try_pop_reply(reply);
+    }
 };
-
-enum class ServiceTransport { Shm, Zmq };
-
-struct ServiceConfig
-{
-    ServiceTransport transport = ServiceTransport::Zmq;
-    std::string command_uri = "tcp://127.0.0.1:5555";
-    uint32_t timeout_ms = 1000;
-};
-
-/// Synchronous REPL service over ZeroMQ. SHM is unsupported by the v3 master.
-/// A missing reply does not imply that the command was not executed.
-class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase
-{
-public:
-    explicit AdapterServiceServer(ServiceConfig config = {});
-    ~AdapterServiceServer() override = default;
-
-    ServiceResult process_request_result(const iit::advrf::Repl_cmd& request)
-    {
-        std::scoped_lock lock{request_mutex_};
-        if (!ready())
-            return {false, false, "REPL service is not started"};
-        return execute_zmq(request);
-    }
-
-    iit::advrf::Cmd_reply process_request(const iit::advrf::Repl_cmd& request)
-    {
-        const auto result = process_request_result(request);
-        if (result.reply.type() == iit::advrf::Cmd_reply::ACK ||
-            result.reply.type() == iit::advrf::Cmd_reply::NACK)
-            return result.reply;
-        return make_nack(request, result.message);
-    }
-
-    void spin_once() override {}
-
-    /// Local readiness only; does not send a command to the master.
-    bool start() override
-    {
-        std::scoped_lock lock{request_mutex_};
-        started_ = config_.transport == ServiceTransport::Zmq;
-        return started_;
-    }
-    bool is_ok() const override
-    {
-        std::scoped_lock lock{request_mutex_};
-        return ready();
-    }
-    void close() override
-    {
-        std::scoped_lock lock{request_mutex_};
-        started_ = false;
-    }
-
-private:
-    bool ready() const
-    {
-        return started_ && config_.transport == ServiceTransport::Zmq;
-    }
-    static iit::advrf::Cmd_reply make_nack(const iit::advrf::Repl_cmd& request,
-                                          const std::string& message)
-    {
-        iit::advrf::Cmd_reply reply;
-        reply.set_type(iit::advrf::Cmd_reply::NACK);
-        reply.set_cmd_type(request.type());
-        reply.set_msg(message);
-        if (request.has_header())
-            *reply.mutable_header() = request.header();
-        return reply;
-    }
-    ServiceConfig config_;
-    ServiceResult execute_zmq(const iit::advrf::Repl_cmd& request) const;
-    mutable std::mutex request_mutex_;
-    bool started_ = false;
-};
-} // namespace advrf::middleware::adapters::service
+}
