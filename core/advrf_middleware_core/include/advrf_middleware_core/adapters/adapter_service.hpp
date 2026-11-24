@@ -33,7 +33,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
         return client_transport().push_request(request);
     }
     template <typename Proto> bool try_pop_reply(Proto &reply) {
-        return client_transport().try_pop_reply(reply);
+        return client_transport().pop_reply(reply);
     }
 };
 }
