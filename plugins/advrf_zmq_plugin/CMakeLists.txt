@@ -36,7 +36,6 @@ target_link_libraries(zmq_plugin
     PUBLIC
     ecat_master::ecat_core
     ecat_master::ecat_master_pb
-    magic_enum::magic_enum
     advrf_middleware_core
     ${ZeroMQ_LIBRARY}
     )
