@@ -44,3 +44,8 @@ target_link_libraries(zmq_plugin
 install(TARGETS zmq_plugin
         DESTINATION bin
         COMPONENT applications)
+
+option(BUILD_TEST_EXAMPLES "Build testing examples" OFF)
+if(BUILD_TEST_EXAMPLES)
+    add_subdirectory(test/examples)
+endif()

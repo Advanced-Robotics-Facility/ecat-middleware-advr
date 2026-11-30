@@ -64,4 +64,29 @@ int main() {
     require(stops == 1);
     require(callbacks.reset(10));
 
+    // Both motors expire in one check; the first callback faults both.
+    Watchdog all_motors;
+    int calls = 0;
+    all_motors.register_action(100ms, [&](uint32_t) {
+        ++calls;
+        all_motors.fault(1);
+        all_motors.fault(2);
+    });
+    require(all_motors.started(1) && all_motors.started(2));
+    require(all_motors.push(1, send, t) && all_motors.push(2, send, t));
+    all_motors.check(t + 100ms);
+    require(calls == 1);
+
+    // A fresh command cancels other callbacks queued for the old timeout.
+    Watchdog renewed;
+    int stale = 0;
+    renewed.register_action(100ms, [&](uint32_t id) {
+        require(renewed.push(id, send, t + 100ms));
+    });
+    renewed.register_action(100ms, [&](uint32_t) { ++stale; });
+    require(renewed.started(3));
+    require(renewed.push(3, send, t));
+    renewed.check(t + 100ms);
+    require(stale == 0);
+
 }

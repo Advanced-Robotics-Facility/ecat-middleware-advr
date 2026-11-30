@@ -39,7 +39,8 @@ public:
     }
 
     void check(Clock::time_point now = Clock::now()) {
-        std::vector<std::pair<Callback, uint32_t>> pending;
+        struct PendingAction { Callback callback; uint32_t id; uint64_t generation; };
+        std::vector<PendingAction> pending;
         {
             std::lock_guard<std::mutex> lock(mutex_);
             for (auto& [id, entry] : motors_) {
@@ -50,12 +51,20 @@ public:
                     if (now - entry.last >= action.timeout &&
                         (!last || (action.repeat && now - *last >= action.timeout))) {
                         last = now;
-                        pending.emplace_back(action.callback, id);
+                        pending.push_back({action.callback, id, entry.generation});
                     }
                 }
             }
         }
-        for (auto& [callback, id] : pending) callback(id);
+        for (auto& action : pending) {
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                const auto it = motors_.find(action.id);
+                if (it == motors_.end() || it->second.state != State::Active ||
+                    it->second.generation != action.generation) continue;
+            }
+            action.callback(action.id);
+        }
     }
 
     
@@ -68,6 +77,7 @@ public:
     bool started(uint32_t id) {
         std::lock_guard<std::mutex> lock(mutex_);
         Entry entry;
+        entry.generation = ++generation_;
         entry.callback_warnings.resize(callbacks_.size());
         const bool inserted = motors_.emplace(id, std::move(entry)).second;
         if (inserted) LOG_DEBUG("Watchdog motor {}: START confirmed; waiting for first TX", id);
@@ -127,6 +137,7 @@ public:
                 LOG_DEBUG("Watchdog motor {}: first TX received; monitoring active", id);
             entry.state = State::Active;
             entry.last = now;
+            entry.generation = ++generation_;
             for (auto& warning : entry.callback_warnings) warning.reset();
         }
         const bool accepted = forward();
@@ -138,12 +149,14 @@ private:
     struct Entry {
         State state{State::WaitingFirstMessage};
         Clock::time_point last{};
+        uint64_t generation{0};
         std::vector<std::optional<Clock::time_point>> callback_warnings;
         bool stop_confirmed{false};
     };
     struct RegisteredCallback { std::chrono::milliseconds timeout; Callback callback; bool repeat; };
     std::vector<RegisteredCallback> callbacks_;
     std::mutex mutex_;
+    uint64_t generation_{0};
     std::unordered_map<uint32_t, Entry> motors_;
 };
 } // namespace advrf::middleware::watchdog
