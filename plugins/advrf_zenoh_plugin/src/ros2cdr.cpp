@@ -11,8 +11,8 @@
 #include <advrf_ros2_interfaces/msg/GripperTxPdoCdrAux.hpp>
 #include <advrf_ros2_interfaces/msg/Imu.hpp>
 #include <advrf_ros2_interfaces/msg/ImuCdrAux.hpp>
-#include <advrf_ros2_interfaces/msg/Motor.hpp>
-#include <advrf_ros2_interfaces/msg/MotorCdrAux.hpp>
+#include <advrf_ros2_interfaces/msg/MotorRxPdo.hpp>
+#include <advrf_ros2_interfaces/msg/MotorRxPdoCdrAux.hpp>
 #include <advrf_ros2_interfaces/msg/MotorTxPdo.hpp>
 #include <advrf_ros2_interfaces/msg/MotorTxPdoCdrAux.hpp>
 #include <advrf_ros2_interfaces/msg/PowerBoard.hpp>
@@ -370,7 +370,7 @@ bool serialize_joint_state(const std::vector<Pdo>& pdos, Payload& payload)
 
 bool serialize_motor(const std::vector<Pdo>& pdos, Payload& payload)
 {
-    using Message = advrf_ros2_interfaces::msg::dds_::Motor_;
+    using Message = advrf_ros2_interfaces::msg::dds_::MotorRxPdo_;
     return serialize_aggregate<Message>(pdos, payload,
         [](const Pdo& pdo, Message& message)
         {

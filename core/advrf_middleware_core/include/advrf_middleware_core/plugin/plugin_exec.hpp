@@ -3,6 +3,10 @@
 #include <atomic>
 #include <chrono>
 #include <csignal>
+#include <condition_variable>
+#include <functional>
+#include <mutex>
+#include <stdexcept>
 #include <memory>
 #include <string>
 #include <thread>
@@ -166,6 +170,13 @@ public:
         processes_.push_back(std::move(process));
     }
 
+    // Register timers before start. Each timer runs in its own worker thread.
+    void register_timer(std::chrono::microseconds period, std::function<void()> callback)
+    {
+        if (period.count() <= 0 || !callback) throw std::invalid_argument("invalid timer");
+        timers_.push_back({period, std::move(callback)});
+    }
+
     /**
      * @brief Start all registered processes.
      *
@@ -187,6 +198,20 @@ public:
             }
         }
 
+        if (running_) {
+            for (const auto& timer : timers_) {
+                timer_threads_.emplace_back([this, timer] {
+                    std::unique_lock<std::mutex> lock(timer_mutex_);
+                    while (running_) {
+                        if (timer_cv_.wait_for(lock, timer.period, [this] { return !running_; })) break;
+                        lock.unlock();
+                        timer.callback();
+                        lock.lock();
+                    }
+                });
+            }
+        }
+
         if (!wait_for_exit)
             return;
 
@@ -204,6 +229,10 @@ public:
     void stop()
     {
         running_ = false;
+        timer_cv_.notify_all();
+        for (auto& thread : timer_threads_)
+            if (thread.joinable()) thread.join();
+        timer_threads_.clear();
 
         for (auto& process : processes_)
             process.stop();
@@ -220,6 +249,11 @@ private:
 
     std::atomic_bool running_{false};
     std::vector<Process> processes_;
+    struct Timer { std::chrono::microseconds period; std::function<void()> callback; };
+    std::vector<Timer> timers_;
+    std::vector<std::thread> timer_threads_;
+    std::mutex timer_mutex_;
+    std::condition_variable timer_cv_;
 };
 
 } // namespace advrf::middleware::plugin

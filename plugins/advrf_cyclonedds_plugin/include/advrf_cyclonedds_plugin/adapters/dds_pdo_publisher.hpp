@@ -110,7 +110,7 @@ private:
 #include <advrf_ros2_interfaces/msg/ForceTorque.hpp>
 #include <advrf_ros2_interfaces/msg/Gripper.hpp>
 #include <advrf_ros2_interfaces/msg/Imu.hpp>
-#include <advrf_ros2_interfaces/msg/Motor.hpp>
+#include <advrf_ros2_interfaces/msg/MotorRxPdo.hpp>
 #include <advrf_ros2_interfaces/msg/PowerBoard.hpp>
 #include <advrf_ros2_interfaces/msg/Pump.hpp>
 #include <advrf_ros2_interfaces/msg/Valve.hpp>
@@ -118,7 +118,7 @@ private:
 
 using ImuMsg = ::advrf_ros2_interfaces::msg::dds_::Imu_;
 using JointStateMsg = ::sensor_msgs::msg::dds_::JointState_;
-using MotorMsg = ::advrf_ros2_interfaces::msg::dds_::Motor_;
+using MotorMsg = ::advrf_ros2_interfaces::msg::dds_::MotorRxPdo_;
 using PowerBoardMsg = ::advrf_ros2_interfaces::msg::dds_::PowerBoard_;
 using PumpMsg = ::advrf_ros2_interfaces::msg::dds_::Pump_;
 using ForceTorqueMsg = ::advrf_ros2_interfaces::msg::dds_::ForceTorque_;

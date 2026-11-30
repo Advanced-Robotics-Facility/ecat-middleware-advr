@@ -8,6 +8,12 @@ project(advrf_middleware_core
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
+set(ADVRF_LOG_LEVEL "INFO" CACHE STRING "Minimum middleware log level")
+set_property(CACHE ADVRF_LOG_LEVEL PROPERTY STRINGS TRACE DEBUG INFO WARN ERROR CRITICAL OFF)
+if(NOT ADVRF_LOG_LEVEL MATCHES "^(TRACE|DEBUG|INFO|WARN|ERROR|CRITICAL|OFF)$")
+    message(FATAL_ERROR "ADVRF_LOG_LEVEL must be TRACE, DEBUG, INFO, WARN, ERROR, CRITICAL or OFF")
+endif()
+
 find_package(ecat_master REQUIRED COMPONENTS ecat_core)
 find_package(spdlog REQUIRED)
 find_package(yaml-cpp REQUIRED)
@@ -23,6 +29,7 @@ target_compile_features(advrf_middleware_core
     PUBLIC
         cxx_std_17
 )
+target_compile_definitions(advrf_middleware_core PUBLIC SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_${ADVRF_LOG_LEVEL})
 
 target_include_directories(advrf_middleware_core
     PUBLIC
@@ -35,7 +42,6 @@ target_link_libraries(advrf_middleware_core
         ecat_master::ecat_master_pb
         ecat_master::ecat_core
         spdlog::spdlog
-    PRIVATE
         ${ADVRF_ZMQ_LIBRARY}
         
 )

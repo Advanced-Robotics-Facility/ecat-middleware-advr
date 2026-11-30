@@ -20,8 +20,8 @@ int main(int argc, char** argv)
     advrf::middleware::config::ConfigTopics topics({config_robot->ns, config_robot->robot_name});
     dds::domain::DomainParticipant participant(plugin_config.dds.domain_id);
 
-    using MotorMsg = advrf_ros2_interfaces::msg::dds_::MotorTxPdo_;
-    using MotorVectorMsg = advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_;
+    using MotorMsg = advrf_ros2_interfaces::msg::dds_::MotorCommand_;
+    using MotorVectorMsg = advrf_ros2_interfaces::msg::dds_::MotorTxPdo_;
 
     advrf::cyclonedds_plugin::DDSPublisher<MotorVectorMsg> publisher;
     publisher.init_dds(
@@ -46,7 +46,20 @@ int main(int argc, char** argv)
         motor_1.ts() = 1;
         motor_1.op_idx_aux() = 0;
         motor_1.aux() = 0.0f;
-        msg.data().push_back(motor_1);
+                msg.ecat_id().push_back(motor_1.ecat_id());
+        msg.pos_ref().push_back(motor_1.pos_ref());
+        msg.vel_ref().push_back(motor_1.vel_ref());
+        msg.tor_ref().push_back(motor_1.tor_ref());
+        msg.cur_ref().push_back(motor_1.cur_ref());
+        msg.gain_0().push_back(motor_1.gain_0());
+        msg.gain_1().push_back(motor_1.gain_1());
+        msg.gain_2().push_back(motor_1.gain_2());
+        msg.gain_3().push_back(motor_1.gain_3());
+        msg.gain_4().push_back(motor_1.gain_4());
+        msg.fault_ack().push_back(motor_1.fault_ack());
+        msg.ts().push_back(motor_1.ts());
+        msg.op_idx_aux().push_back(motor_1.op_idx_aux());
+        msg.aux().push_back(motor_1.aux());
 
         MotorMsg motor_2;
         motor_2.ecat_id() = 2;  
@@ -62,7 +75,20 @@ int main(int argc, char** argv)
         motor_2.ts() = 2;
         motor_2.op_idx_aux() = 0;
         motor_2.aux() = 0.0f;
-        msg.data().push_back(motor_2);
+                msg.ecat_id().push_back(motor_2.ecat_id());
+        msg.pos_ref().push_back(motor_2.pos_ref());
+        msg.vel_ref().push_back(motor_2.vel_ref());
+        msg.tor_ref().push_back(motor_2.tor_ref());
+        msg.cur_ref().push_back(motor_2.cur_ref());
+        msg.gain_0().push_back(motor_2.gain_0());
+        msg.gain_1().push_back(motor_2.gain_1());
+        msg.gain_2().push_back(motor_2.gain_2());
+        msg.gain_3().push_back(motor_2.gain_3());
+        msg.gain_4().push_back(motor_2.gain_4());
+        msg.fault_ack().push_back(motor_2.fault_ack());
+        msg.ts().push_back(motor_2.ts());
+        msg.op_idx_aux().push_back(motor_2.op_idx_aux());
+        msg.aux().push_back(motor_2.aux());
         publisher.publish(msg);
 
         std::this_thread::sleep_for(

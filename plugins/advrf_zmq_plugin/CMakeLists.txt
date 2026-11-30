@@ -17,6 +17,7 @@ find_library(ZeroMQ_LIBRARY
         )
 
 find_package(ecat_master REQUIRED COMPONENTS ecat_core)
+
 find_package(advrf_zmq_lib REQUIRED)
 find_package(advrf_middleware_core REQUIRED)
 find_package(cppzmq REQUIRED)

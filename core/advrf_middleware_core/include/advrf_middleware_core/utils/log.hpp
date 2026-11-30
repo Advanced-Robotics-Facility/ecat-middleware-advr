@@ -5,12 +5,11 @@
 
 namespace advrf::log
 {
-
     /**
      * @brief One-time initialization of the project's spdlog configuration.
      *
      * The configured log level follows @c SPDLOG_ACTIVE_LEVEL. Log messages
-     * uses a timestamp, colourized console format. 
+     * include a timestamp, source file and line.
      */
     class Log
     {
@@ -39,7 +38,7 @@ namespace advrf::log
                         spdlog::set_level(spdlog::level::critical);
             #endif
 
-                spdlog::set_pattern("[%H:%M:%S.%e] [%^%l%$] %v");
+                spdlog::set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%s:%#] %v");
             });
         }
 
@@ -52,9 +51,9 @@ namespace advrf::log
 /**
  * @brief Convenience macros forwarding to spdlog at the corresponding level.
  */
-#define LOG_TRACE(...)    SPDLOG_TRACE(__VA_ARGS__)
-#define LOG_DEBUG(...)    SPDLOG_DEBUG(__VA_ARGS__)
-#define LOG_INFO(...)     SPDLOG_INFO(__VA_ARGS__)
-#define LOG_WARN(...)     SPDLOG_WARN(__VA_ARGS__)
-#define LOG_ERROR(...)    SPDLOG_ERROR(__VA_ARGS__)
-#define LOG_CRITICAL(...) SPDLOG_CRITICAL(__VA_ARGS__)
+#define LOG_TRACE(...)    do { ::advrf::log::Log::init(); SPDLOG_TRACE(__VA_ARGS__); } while (false)
+#define LOG_DEBUG(...)    do { ::advrf::log::Log::init(); SPDLOG_DEBUG(__VA_ARGS__); } while (false)
+#define LOG_INFO(...)     do { ::advrf::log::Log::init(); SPDLOG_INFO(__VA_ARGS__); } while (false)
+#define LOG_WARN(...)     do { ::advrf::log::Log::init(); SPDLOG_WARN(__VA_ARGS__); } while (false)
+#define LOG_ERROR(...)    do { ::advrf::log::Log::init(); SPDLOG_ERROR(__VA_ARGS__); } while (false)
+#define LOG_CRITICAL(...) do { ::advrf::log::Log::init(); SPDLOG_CRITICAL(__VA_ARGS__); } while (false)

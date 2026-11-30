@@ -6,7 +6,7 @@
 #include <advrf_ros2_interfaces/msg/ForceTorque.hpp>
 #include <advrf_ros2_interfaces/msg/Gripper.hpp>
 #include <advrf_ros2_interfaces/msg/Imu.hpp>
-#include <advrf_ros2_interfaces/msg/Motor.hpp>
+#include <advrf_ros2_interfaces/msg/MotorRxPdo.hpp>
 #include <advrf_ros2_interfaces/msg/MotorTxPdo.hpp>
 #include <advrf_ros2_interfaces/msg/PowerBoard.hpp>
 #include <advrf_ros2_interfaces/msg/Pump.hpp>
@@ -97,17 +97,38 @@ namespace advrf::dds_common::convert::protobuf {
         std::vector<iit::advrf::Repl_cmd>& pb);
 
     void from_dds(
-        const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+        const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
         iit::advrf::Motor_xt_tx_pdo& pb);
 
     void from_dds(
-        const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+        const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
         iit::advrf::Motor_tx_pdo& pb);
 
-    void from_dds(const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+    inline bool motor_command_at(const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& batch, std::size_t index, advrf_ros2_interfaces::msg::dds_::MotorCommand_& command)
+    {
+        const auto size = batch.ecat_id().size();
+        if (index >= size || batch.pos_ref().size() != size || batch.vel_ref().size() != size || batch.tor_ref().size() != size || batch.cur_ref().size() != size || batch.gain_0().size() != size || batch.gain_1().size() != size || batch.gain_2().size() != size || batch.gain_3().size() != size || batch.gain_4().size() != size || batch.fault_ack().size() != size || batch.ts().size() != size || batch.op_idx_aux().size() != size || batch.aux().size() != size) return false;
+        command.ecat_id() = batch.ecat_id()[index];
+        command.pos_ref() = batch.pos_ref()[index];
+        command.vel_ref() = batch.vel_ref()[index];
+        command.tor_ref() = batch.tor_ref()[index];
+        command.cur_ref() = batch.cur_ref()[index];
+        command.gain_0() = batch.gain_0()[index];
+        command.gain_1() = batch.gain_1()[index];
+        command.gain_2() = batch.gain_2()[index];
+        command.gain_3() = batch.gain_3()[index];
+        command.gain_4() = batch.gain_4()[index];
+        command.fault_ack() = batch.fault_ack()[index];
+        command.ts() = batch.ts()[index];
+        command.op_idx_aux() = batch.op_idx_aux()[index];
+        command.aux() = batch.aux()[index];
+        return true;
+    }
+
+    void from_dds(const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
                 iit::advrf::Cia402_tx_pdo& pb);
 
-    void from_dds(const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+    void from_dds(const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
                   iit::advrf::Ec_slave_pdo::Type type,
                   iit::advrf::Ec_slave_pdo& pb);
 
@@ -135,11 +156,11 @@ namespace advrf::dds_common::convert::dds {
      void from_protobuf(const iit::advrf::Cmd_reply& pb, advrf_ros2_interfaces::srv::dds_::ReplCmd_Response_& dds_response);
      void from_protobuf(const iit::advrf::ImuVN_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Imu_& ddsmsg);
      void from_protobuf(const iit::advrf::Cia402_rx_pdo& pb, sensor_msgs::msg::dds_::JointState_& ddsmsg);
-     void from_protobuf(const iit::advrf::Cia402_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Motor_& ddsmsg);
+     void from_protobuf(const iit::advrf::Cia402_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::MotorRxPdo_& ddsmsg);
      void from_protobuf(const iit::advrf::Motor_xt_rx_pdo& pb, sensor_msgs::msg::dds_::JointState_& ddsmsg);
-     void from_protobuf(const iit::advrf::Motor_xt_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Motor_& ddsmsg);
+     void from_protobuf(const iit::advrf::Motor_xt_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::MotorRxPdo_& ddsmsg);
      void from_protobuf(const iit::advrf::Motor_rx_pdo& pb, sensor_msgs::msg::dds_::JointState_& ddsmsg);
-     void from_protobuf(const iit::advrf::Motor_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Motor_& ddsmsg);
+     void from_protobuf(const iit::advrf::Motor_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::MotorRxPdo_& ddsmsg);
      void from_protobuf(const iit::advrf::HyqKnee_rx_pdo& pb, sensor_msgs::msg::dds_::JointState_& ddsmsg);
      void from_protobuf(const iit::advrf::HyqKnee_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Valve_& ddsmsg);
      void from_protobuf(const iit::advrf::HyqHpu_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Pump_& ddsmsg);

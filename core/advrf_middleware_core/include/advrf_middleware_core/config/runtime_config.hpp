@@ -39,11 +39,35 @@ inline RuntimeConfig parse_runtime_config(const YAML::Node& root) {
 struct CommonConfig {
     RobotConfig robot;
     RuntimeConfig runtime;
+    struct DiscoveryConfig {
+        enum class Mode { Configured, Scan };
+        Mode mode = Mode::Configured;
+        uint32_t scan_duration_ms = 1000;
+    } discovery;
 };
-inline CommonConfig parse_common_config(const ConfigFile& file) {
-    return {parse_runtime_robot_config(file.root), parse_runtime_config(file.root)};
+inline CommonConfig::DiscoveryConfig::Mode parse_discovery_mode(
+    const std::string& mode, const std::string& source = "discovery.mode") {
+    if (mode == "scan") return CommonConfig::DiscoveryConfig::Mode::Scan;
+    if (mode == "configured") return CommonConfig::DiscoveryConfig::Mode::Configured;
+    throw ConfigError(source + ": expected configured or scan");
 }
-inline void validate(const CommonConfig& cfg) { validate(cfg.robot); validate(cfg.runtime); }
+inline CommonConfig::DiscoveryConfig parse_discovery_config(const YAML::Node& root) {
+    const auto node = section(root, "discovery");
+    check_keys(node, {"mode", "scan_duration_ms"}, "discovery");
+    CommonConfig::DiscoveryConfig cfg;
+    const auto mode = value<std::string>(node, "mode", "configured", "discovery");
+    cfg.mode = parse_discovery_mode(mode);
+    cfg.scan_duration_ms = unsigned_value(node, "scan_duration_ms", cfg.scan_duration_ms, "discovery");
+    if (cfg.scan_duration_ms == 0) throw ConfigError("discovery.scan_duration_ms: must be positive");
+    return cfg;
+}
+inline CommonConfig parse_common_config(const ConfigFile& file) {
+    return {parse_runtime_robot_config(file.root), parse_runtime_config(file.root), parse_discovery_config(file.root)};
+}
+inline void validate(const CommonConfig& cfg) {
+    validate(cfg.robot); validate(cfg.runtime);
+    if (cfg.discovery.scan_duration_ms == 0) throw ConfigError("discovery.scan_duration_ms: must be positive");
+}
 
 struct RuntimeOverrides {
     std::optional<uint32_t> publishers, subscribers, service;
@@ -78,15 +102,35 @@ inline std::string argument_value(int& index, int argc, char** argv) {
         throw ConfigError("Missing value after " + std::string(argv[index]));
     return argv[++index];
 }
-inline CommonOptions parse_common_options(int argc, char** argv) {
+struct DiscoveryOptions {
+    std::optional<CommonConfig::DiscoveryConfig::Mode> mode;
+    bool consume(const std::string& flag, const std::string& text) {
+        if (flag != "--discover") return false;
+        mode = parse_discovery_mode(text, "--discover");
+        return true;
+    }
+    void apply(CommonConfig::DiscoveryConfig& config) const {
+        if (mode) config.mode = *mode;
+    }
+};
+
+template<class ExtraOptions>
+inline CommonOptions parse_common_options(int argc, char** argv, ExtraOptions& extra) {
     CommonOptions options;
     for (int index = 1; index < argc; ++index) {
         const std::string flag = argv[index];
         if (flag == "--help" || flag == "-h") { options.help = true; continue; }
         const auto text = argument_value(index, argc, argv);
-        if (!options.consume(flag, text)) throw ConfigError("Unknown argument: " + flag);
+        if (!options.consume(flag, text) && !extra.consume(flag, text))
+            throw ConfigError("Unknown argument: " + flag);
     }
     return options;
+}
+inline CommonOptions parse_common_options(int argc, char** argv) {
+    struct NoExtraOptions {
+        bool consume(const std::string&, const std::string&) { return false; }
+    } extra;
+    return parse_common_options(argc, argv, extra);
 }
 
 inline const char* common_options_help() {

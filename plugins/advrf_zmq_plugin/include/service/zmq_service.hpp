@@ -36,18 +36,22 @@ public:
             return;
         }
         
-        // extract header part as string
-        zmsg_header = multi_zmsg.popstr();
-        if ( zmsg_header != "ESC_CMD" &&
-             zmsg_header != "MASTER_CMD") {
-                printf("[0MQ Rep] header NOT HANDLED\n");
-                return;
+        // Accept both header-first and protobuf-first clients.
+        bool valid_request = false;
+        if (multi_zmsg.size() == 2) {
+            zmsg_header = multi_zmsg.popstr();
+            zmsg = multi_zmsg.pop();
+            if (zmsg_header == "ESC_CMD" || zmsg_header == "MASTER_CMD") {
+                zmsg_size = zmsg.size();
+                valid_request = pb_msg.ParseFromArray(zmsg.data(), zmsg_size);
+            } else {
+                std::string payload = std::move(zmsg_header);
+                zmsg_header = zmsg.to_string();
+                valid_request = pb_msg.ParseFromString(payload);
+            }
+            valid_request = valid_request && pb_msg.IsInitialized() &&
+                (zmsg_header == "ESC_CMD" || zmsg_header == "MASTER_CMD");
         }
-
-        zmsg = multi_zmsg.pop();
-        zmsg_size = zmsg.size();
-
-        pb_msg.ParseFromArray(zmsg.data(), zmsg_size);
 
         if ( verbose ) {
             DPRINTF("[0MQ Rep] pb_msg\n%s\n", pb_msg.DebugString().c_str());
@@ -58,18 +62,18 @@ public:
         pb_reply.set_type(iit::advrf::Cmd_reply::NACK);
         pb_reply.set_msg("Not handled");
 
-        if(push_request(pb_msg)){
-            using namespace std::chrono_literals;
-            if(!try_pop_reply(pb_reply)){
-                pb_reply.set_msg("Error try pop");
-            }
+        if (valid_request) {
+            pb_reply = dispatch(pb_msg);
         }
 
         if ( verbose ) {
             DPRINTF("[0MQ Rep] pb_reply\n%s\n", pb_reply.DebugString().c_str());
         }
 
-        pb_reply.SerializeToArray(pb_repl_buf, sizeof(pb_repl_buf));
+        if (!pb_reply.SerializeToArray(pb_repl_buf, sizeof(pb_repl_buf))) {
+            printf("[0MQ Rep] failed to serialize reply\n");
+            return;
+        }
         reply_size = pb_reply.ByteSizeLong();
 
         multi_zmsg.clear();

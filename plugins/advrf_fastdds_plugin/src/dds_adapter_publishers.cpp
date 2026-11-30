@@ -139,13 +139,10 @@ bool DDSAdapterPublishers::init(
     // ---------------------------------------------------------------------
     // IMUs
     // ---------------------------------------------------------------------
+
     const auto imu_ids = filter(advrf::middleware::shm::ChannelRx::Imu);
-    if (imu_ids.size() == 1) {
-        if(robot_config.map_ecat_id.find(imu_ids[0]) == robot_config.map_ecat_id.end()) {
-            LOG_ERROR("IMU ECAT ID {} not found in robot configuration.", imu_ids[0]);
-            return false;
-        }
-        const std::string& imu_name = robot_config.map_ecat_id.at(imu_ids[0]);
+    for (const auto& imu_id : imu_ids) {
+        const std::string imu_name = ecat_map.at(imu_id).name;
         create_publisher<ImuPublisher>(
             {advrf::middleware::shm::ChannelRx::Imu},
             imu_ids,
@@ -153,9 +150,6 @@ bool DDSAdapterPublishers::init(
             config_topics.rx.imu(imu_name),
             dp
         );
-    }else if (imu_ids.size() > 1) {
-        LOG_ERROR("Multiple IMUs detected, but only one is supported. Found {} IMUs.", imu_ids.size());
-        return false;
     }
 
     // ---------------------------------------------------------------------
@@ -163,12 +157,8 @@ bool DDSAdapterPublishers::init(
     // ---------------------------------------------------------------------
 
     const auto power_board_ids = filter(advrf::middleware::shm::ChannelRx::PowerBoard);
-    if (power_board_ids.size() == 1) {
-        if(robot_config.map_ecat_id.find(power_board_ids[0]) == robot_config.map_ecat_id.end()) {
-            LOG_ERROR("Power board ECAT ID {} not found in robot configuration.", power_board_ids[0]);
-            return false;
-        }
-        const std::string& power_board_name = robot_config.map_ecat_id.at(power_board_ids[0]);
+    for (const auto& power_board_id : power_board_ids) {
+        const std::string power_board_name = ecat_map.at(power_board_id).name;
         create_publisher<PowerBoardPublisher>(
             {advrf::middleware::shm::ChannelRx::PowerBoard},
             power_board_ids,
@@ -176,9 +166,6 @@ bool DDSAdapterPublishers::init(
             config_topics.rx.powerBoard(power_board_name),
             dp
         );
-    } else if (power_board_ids.size() > 1) {
-        LOG_ERROR("Multiple power boards detected, but only one is supported. Found {} power boards.", power_board_ids.size());
-        return false;
     }
 
     // ---------------------------------------------------------------------
@@ -186,22 +173,15 @@ bool DDSAdapterPublishers::init(
     // ---------------------------------------------------------------------
 
     const auto pump_ids = filter(advrf::middleware::shm::ChannelRx::Pump);
-    if (pump_ids.size() == 1) {
-        if(robot_config.map_ecat_id.find(pump_ids[0]) == robot_config.map_ecat_id.end()) {
-            LOG_ERROR("Pump ECAT ID {} not found in robot configuration.", pump_ids[0]);
-            return false;
-        }
-        const std::string& pump_name = robot_config.map_ecat_id.at(pump_ids[0]);
+    for (const auto& pump_id : pump_ids) {
+        const std::string pump_name = ecat_map.at(pump_id).name;
         create_publisher<PumpPublisher>(
-            {advrf::middleware::shm::ChannelRx::Pump},          
+            {advrf::middleware::shm::ChannelRx::Pump},
             pump_ids,
             robot_config.map_ecat_id,
             config_topics.rx.pump(pump_name),
             dp
         );
-    } else if (pump_ids.size() > 1) {
-        LOG_ERROR("Multiple pumps detected, but only one is supported. Found {} pumps.", pump_ids.size());
-        return false;
     }
 
     // ---------------------------------------------------------------------
@@ -209,12 +189,8 @@ bool DDSAdapterPublishers::init(
     // ---------------------------------------------------------------------
 
     const auto force_torque_ids = filter(advrf::middleware::shm::ChannelRx::ForceTorque);
-    if (force_torque_ids.size() == 1) {
-        if(robot_config.map_ecat_id.find(force_torque_ids[0]) == robot_config.map_ecat_id.end()) {
-            LOG_ERROR("Force/Torque ECAT ID {} not found in robot configuration.", force_torque_ids[0]);
-            return false;
-        }
-        const std::string& force_torque_name = robot_config.map_ecat_id.at(force_torque_ids[0]);
+    for (const auto& force_torque_id : force_torque_ids) {
+        const std::string force_torque_name = ecat_map.at(force_torque_id).name;
         create_publisher<ForceTorquePublisher>(
             {advrf::middleware::shm::ChannelRx::ForceTorque},
             force_torque_ids,
@@ -222,11 +198,7 @@ bool DDSAdapterPublishers::init(
             config_topics.rx.forceTorque(force_torque_name),
             dp
         );
-    } else if (force_torque_ids.size() > 1) {
-        LOG_ERROR("Multiple force/torque sensors detected, but only one is supported. Found {} force/torque sensors.", force_torque_ids.size());
-        return false;
     }
-
 
     init_ros_graph_bridge(robot_config, dp, dds_config.declare_to_ros);
 

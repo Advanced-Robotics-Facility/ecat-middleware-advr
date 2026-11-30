@@ -1,10 +1,12 @@
 #pragma once
 
+#include "../../std_msgs/msg/Header.idl"
+
 module advrf_ros2_interfaces {
   module msg {
         module dds_ {
             /** @brief Command PDO for one motor drive. */
-            struct MotorTxPdo_
+            struct MotorCommand_
             {
                 /// Target EtherCAT device identifier.
                 int32 ecat_id;
@@ -36,11 +38,31 @@ module advrf_ros2_interfaces {
                 float aux;
             };
             
+            @final
+            struct MotorTxPdo_
+            {
+                std_msgs::msg::dds_::Header_ header;
+                sequence<int32> ecat_id;
+                sequence<float> pos_ref;
+                sequence<float> vel_ref;
+                sequence<float> tor_ref;
+                sequence<float> cur_ref;
+                sequence<float> gain_0;
+                sequence<float> gain_1;
+                sequence<float> gain_2;
+                sequence<float> gain_3;
+                sequence<float> gain_4;
+                sequence<unsigned long> fault_ack;
+                sequence<unsigned long> ts;
+                sequence<unsigned long> op_idx_aux;
+                sequence<float> aux;
+            };
+
             /** @brief Batch of motor command PDOs. */
             struct MotorTxPdoVector_
             {
                 /// Commands, one for each addressed motor.
-                sequence<MotorTxPdo_> data;
+                sequence<MotorCommand_> data;
             };
         };
     };

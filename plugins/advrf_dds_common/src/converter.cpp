@@ -229,7 +229,7 @@ void advrf::dds_common::convert::protobuf::from_dds(
 
 
 void advrf::dds_common::convert::protobuf::from_dds(
-        const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+        const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
         iit::advrf::Motor_xt_tx_pdo& pb)
         {
             pb.set_pos_ref(msgdds.pos_ref());
@@ -247,7 +247,7 @@ void advrf::dds_common::convert::protobuf::from_dds(
         }
 
 void advrf::dds_common::convert::protobuf::from_dds(
-    const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+    const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
     iit::advrf::Motor_tx_pdo& pb){
         pb.set_pos_ref(msgdds.pos_ref());
         pb.set_gainp(msgdds.gain_0());
@@ -257,18 +257,20 @@ void advrf::dds_common::convert::protobuf::from_dds(
     }
 
 void advrf::dds_common::convert::protobuf::from_dds(
-    const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+    const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
     iit::advrf::Cia402_tx_pdo& pb){
         pb.set_gain_0(msgdds.gain_0());
         pb.set_gain_1(msgdds.gain_1());
         pb.set_gain_2(msgdds.gain_2());
         pb.set_gain_3(msgdds.gain_3());
+        pb.set_gain_4(msgdds.gain_4());
+        pb.set_target_torque(msgdds.tor_ref());
         pb.set_target_current(msgdds.cur_ref());
         pb.set_target_vel(msgdds.vel_ref());
         pb.set_target_pos(msgdds.pos_ref());
     }
 
-void advrf::dds_common::convert::protobuf::from_dds(const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msgdds,
+void advrf::dds_common::convert::protobuf::from_dds(const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
                                  iit::advrf::Ec_slave_pdo::Type type,
                                  iit::advrf::Ec_slave_pdo& pb) {
     // Discovery reports RX types; the master requires the corresponding TX
@@ -358,7 +360,7 @@ void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Cia402_rx_
    ddsmsg.effort().push_back(pb.torque());
     }
 
-void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Cia402_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Motor_& ddsmsg)
+void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Cia402_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::MotorRxPdo_& ddsmsg)
     {
    // from protobuf to dds
    ddsmsg.statusword().push_back(pb.statusword());
@@ -373,7 +375,6 @@ void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Cia402_rx_
    ddsmsg.demanded_vel().push_back(pb.demanded_vel());
    ddsmsg.demanded_torque().push_back(pb.demanded_torque());
    ddsmsg.demanded_current().push_back(pb.demanded_current());
-   ddsmsg.control_effort().push_back(pb.control_effort());
    ddsmsg.motor_temp().push_back(pb.motor_temp());
    ddsmsg.drive_temp().push_back(pb.drive_temp());
    ddsmsg.error_code().push_back(pb.error_code());
@@ -391,7 +392,7 @@ void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_xt_r
    ddsmsg.effort().push_back(pb.torque());
     }
 
-void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_xt_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Motor_& ddsmsg)
+void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_xt_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::MotorRxPdo_& ddsmsg)
     {
    // from protobuf to dds
    ddsmsg.motor_pos().push_back(pb.motor_pos());
@@ -410,10 +411,9 @@ void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_xt_r
    ddsmsg.demanded_vel().push_back(0);
    ddsmsg.demanded_torque().push_back(0);
    ddsmsg.demanded_current().push_back(0);
-   ddsmsg.control_effort().push_back(0);
    ddsmsg.drive_temp().push_back(0);
    ddsmsg.error_code().push_back(0);
-   ddsmsg.error_report().push_back(0);
+   ddsmsg.error_report().push_back("");
     }
 
 void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_rx_pdo& pb, sensor_msgs::msg::dds_::JointState_& ddsmsg)
@@ -423,7 +423,7 @@ void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_rx_p
    ddsmsg.effort().push_back(static_cast<float>(pb.torque()));
     }
 
-void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::Motor_& ddsmsg)
+void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_rx_pdo& pb, advrf_ros2_interfaces::msg::dds_::MotorRxPdo_& ddsmsg)
     {
    // from protobuf to dds
    ddsmsg.motor_pos().push_back(pb.motor_pos());
@@ -442,10 +442,9 @@ void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::Motor_rx_p
    ddsmsg.demanded_vel().push_back(0);
    ddsmsg.demanded_torque().push_back(0);
    ddsmsg.demanded_current().push_back(0);
-   ddsmsg.control_effort().push_back(0);
    ddsmsg.drive_temp().push_back(0);
    ddsmsg.error_code().push_back(0);
-   ddsmsg.error_report().push_back(0);
+   ddsmsg.error_report().push_back("");
     }
 
 void advrf::dds_common::convert::dds::from_protobuf(const iit::advrf::HyqKnee_rx_pdo& pb, sensor_msgs::msg::dds_::JointState_& ddsmsg)

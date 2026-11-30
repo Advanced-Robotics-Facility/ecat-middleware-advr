@@ -14,15 +14,20 @@ bool DDSAdapterSubscribers::init(const advrf::middleware::config::ConfigTopics& 
 
     reader_policy_ = dds_config.command;
      register_subscriber<
-            advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_,
-            advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_PubSubType
+            advrf_ros2_interfaces::msg::dds_::MotorTxPdo_,
+            advrf_ros2_interfaces::msg::dds_::MotorTxPdo_PubSubType
         >(
             config_topics.tx.motorCmd(), participant, 
-            advrf::middleware::shm::ChannelTx::Motor,  [&](const advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_& msg) {
+            advrf::middleware::shm::ChannelTx::Motor,  [&](const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& msg) {
             std::vector<iit::advrf::Ec_slave_pdo> result;
-            result.reserve(msg.data().size());
+            result.reserve(msg.ecat_id().size());
 
-            for (const auto& element : msg.data()) {
+            for (std::size_t i = 0; i < msg.ecat_id().size(); ++i) {
+            advrf_ros2_interfaces::msg::dds_::MotorCommand_ element;
+            if (!advrf::dds_common::convert::protobuf::motor_command_at(msg, i, element)) {
+                LOG_ERROR("Motor TX command arrays have different lengths");
+                return std::vector<iit::advrf::Ec_slave_pdo>{};
+            }
                 auto& pdo = result.emplace_back();
                 const auto type = resolve_type(ecat_map, element.ecat_id());
                 advrf::dds_common::convert::protobuf::from_dds(element, type, pdo);

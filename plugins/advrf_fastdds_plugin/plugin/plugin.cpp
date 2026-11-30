@@ -16,9 +16,11 @@ int main(int argc, char** argv) {
     using namespace advrf::middleware::config;
     using namespace advrf::fastdds_plugin;
     try {
-        const auto options = parse_common_options(argc, argv);
+        DiscoveryOptions discovery_options;
+        const auto options = parse_common_options(argc, argv, discovery_options);
         if (options.help) {
-            std::cout << "Usage: fastdds_plugin [OPTIONS]\n" << common_options_help();
+            std::cout << "Usage: fastdds_plugin [OPTIONS]\n" << common_options_help()
+                      << "  --discover <MODE>        configured or scan\n";
             return 0;
         }
         const auto path = options.config_path.empty()
@@ -26,6 +28,7 @@ int main(int argc, char** argv) {
         const auto file = ConfigFile::load(path);
         auto config = parse_plugin_config(file);
         options.runtime.apply(config.common.runtime);
+        discovery_options.apply(config.common.discovery);
         advrf::fastdds_plugin::validate(config);
         const auto& robot = config.common.robot;
         const auto& runtime = config.common.runtime;
@@ -36,7 +39,16 @@ int main(int argc, char** argv) {
             LOG_ERROR("Failed to connect to EtherCAT PDO shared memory.");
             return 1;
         }
-        const auto ecat_map = discover.discover(extract_pdo_ids(robot));
+        const auto& discovery = config.common.discovery;
+        const auto ecat_map = discovery.mode == CommonConfig::DiscoveryConfig::Mode::Scan
+            ? discover.scan(std::chrono::milliseconds(discovery.scan_duration_ms))
+            : discover.discover(extract_pdo_ids(robot));
+        for (const auto& [id, metadata] : ecat_map)
+            LOG_INFO("Discovered EtherCAT device: ID={}, name={}, type={}, channel={}",
+                     id, metadata.name, static_cast<int>(metadata.type), static_cast<int>(metadata.channel));
+        for (const auto id : extract_pdo_ids(robot))
+            if (ecat_map.find(id) == ecat_map.end())
+                throw std::runtime_error("EtherCAT ID " + std::to_string(id) + " not observed during discovery");
         // Participant owners precede adapters so DDS entities are destroyed first.
         auto make_participant = [&]() {
             auto* participant = eprosima::fastdds::dds::DomainParticipantFactory::get_instance()

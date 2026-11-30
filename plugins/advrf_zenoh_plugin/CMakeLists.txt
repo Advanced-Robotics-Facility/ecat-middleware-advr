@@ -71,11 +71,6 @@ target_link_libraries(advrf_zenoh_plugin
         zenohcxx::zenohc
 )
 
-target_compile_definitions(advrf_zenoh_plugin PUBLIC
-    $<$<CONFIG:Debug>:SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE>
-    $<$<CONFIG:RelWithDebInfo>:SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_DEBUG>
-    $<$<CONFIG:Release>:SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_INFO>
-)
 
 install(
     TARGETS advrf_zenoh_plugin

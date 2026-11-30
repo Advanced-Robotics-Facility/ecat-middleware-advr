@@ -17,13 +17,35 @@ void assert_near(double actual, double expected)
 
 int main() {
     
-    advrf_ros2_interfaces::msg::dds_::MotorTxPdo_ input;
+    advrf_ros2_interfaces::msg::dds_::MotorCommand_ input;
 
     input.pos_ref() = 1.0f;
     input.gain_0() = 0;
     input.gain_1() = 1;
     input.fault_ack() = 6;
     input.ts() = 123;
+
+    advrf_ros2_interfaces::msg::dds_::MotorTxPdo_ batch;
+    batch.ecat_id().push_back(42);
+    batch.pos_ref().push_back(0);
+    batch.vel_ref().push_back(0);
+    batch.tor_ref().push_back(0);
+    batch.cur_ref().push_back(0);
+    batch.gain_0().push_back(0);
+    batch.gain_1().push_back(0);
+    batch.gain_2().push_back(0);
+    batch.gain_3().push_back(0);
+    batch.gain_4().push_back(0);
+    batch.fault_ack().push_back(0);
+    batch.ts().push_back(0);
+    batch.op_idx_aux().push_back(0);
+    batch.aux().push_back(0);
+    advrf_ros2_interfaces::msg::dds_::MotorCommand_ extracted;
+    CHECK(advrf::dds_common::convert::protobuf::motor_command_at(batch, 0, extracted));
+    CHECK(extracted.ecat_id() == 42);
+    batch.vel_ref().clear();
+    CHECK(!advrf::dds_common::convert::protobuf::motor_command_at(batch, 0, extracted));
+    CHECK(!advrf::dds_common::convert::protobuf::motor_command_at(batch, 1, extracted));
 
     iit::advrf::Motor_tx_pdo motor;
     advrf::dds_common::convert::protobuf::from_dds(input, motor);

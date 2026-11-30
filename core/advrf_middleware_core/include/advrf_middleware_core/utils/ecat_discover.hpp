@@ -1,5 +1,8 @@
 #pragma once
+#include <algorithm>
+#include <chrono>
 #include <thread>
+#include <stdexcept>
 #include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
 #include <shm_types.hpp>
 #include <shm_utils.hpp>
@@ -14,7 +17,7 @@ namespace advrf::middleware::ecat {
  */
 struct EcatMetadata {
   advrf::middleware::pdo::EcatId ecat_id;              ///< Numeric EtherCAT device ID.
-  std::string name;                       ///< Device identifier from the PDO header.
+  std::string name;                       ///< PDO identifier, or generated type and ID for scans.
   iit::advrf::Ec_slave_pdo::Type type;    ///< Protobuf PDO type.
   advrf::middleware::shm::ChannelRx channel;                      ///< Middleware receive channel.
 };
@@ -77,6 +80,23 @@ public:
     return ecat_map;
   }
 
+  /// Collect devices observed in the PDO stream during the given duration.
+  EcatMap scan(std::chrono::steady_clock::duration duration) {
+    EcatMap ecat_map;
+    if (!is_ok()) {
+      LOG_ERROR("Cannot scan EtherCAT devices without RX shared memory");
+      return ecat_map;
+    }
+
+    const auto deadline = std::chrono::steady_clock::now() + duration;
+    while (std::chrono::steady_clock::now() < deadline) {
+      scan_once(ecat_map);
+      std::this_thread::sleep_until(std::min(deadline,
+          std::chrono::steady_clock::now() + std::chrono::milliseconds(100)));
+    }
+    return ecat_map;
+  }
+
   /// Return whether the shared-memory connection is usable.
   bool is_ok() const {
     return client_transport().rx_is_ok();
@@ -88,7 +108,10 @@ public:
 private:
 
   void discover_once(const std::set<uint32_t> &ecat_ids, EcatMap &ecat_map) {
-    for (const auto channel : advrf::middleware::shm::CHANNELS_ARRAY) {
+      scan_once(ecat_map, &ecat_ids);
+  }
+
+  void scan_once(EcatMap &ecat_map, const std::set<uint32_t> *ecat_ids = nullptr) {
       Pdo pdo;
 
       ShmProtoHelper helper;
@@ -103,15 +126,42 @@ private:
           return;
 
         const auto id = static_cast<uint32_t>(parsed_id);
-        if (ecat_ids.find(id) == ecat_ids.end() ||
+        if ((ecat_ids && ecat_ids->find(id) == ecat_ids->end()) ||
             ecat_map.find(id) != ecat_map.end()) {
           return;
         }
 
-        const std::string name =
-            received.header().has_str_id() && !received.header().str_id().empty()
-                ? received.header().str_id()
-                : "ecat_" + std::to_string(id);
+        const auto type = received.type();
+        using namespace advrf::middleware;
+        shm::ChannelRx channel;
+        if (pdo::is_motor_type(type)) channel = shm::ChannelRx::Motor;
+        else if (pdo::is_imu_type(type)) channel = shm::ChannelRx::Imu;
+        else if (pdo::is_gripper_type(type)) channel = shm::ChannelRx::Gripper;
+        else if (pdo::is_pump_type(type)) channel = shm::ChannelRx::Pump;
+        else if (pdo::is_power_type(type)) channel = shm::ChannelRx::PowerBoard;
+        else if (pdo::is_ft_type(type)) channel = shm::ChannelRx::ForceTorque;
+        else if (pdo::is_valve_type(type)) channel = shm::ChannelRx::Valve;
+        else throw std::runtime_error("Unsupported PDO type " + std::to_string(static_cast<int>(type)) +
+                                      " for EtherCAT ID " + std::to_string(id));
+
+        std::string name;
+        if (ecat_ids) {
+          name = received.header().has_str_id() && !received.header().str_id().empty()
+              ? received.header().str_id() : "ecat_" + std::to_string(id);
+        } else {
+          const char* prefix = nullptr;
+          switch (channel) {
+            case shm::ChannelRx::Motor: prefix = "motor"; break;
+            case shm::ChannelRx::Imu: prefix = "imu"; break;
+            case shm::ChannelRx::Gripper: prefix = "gripper"; break;
+            case shm::ChannelRx::Pump: prefix = "pump"; break;
+            case shm::ChannelRx::PowerBoard: prefix = "power_board"; break;
+            case shm::ChannelRx::ForceTorque: prefix = "force_torque"; break;
+            case shm::ChannelRx::Valve: prefix = "valve"; break;
+            default: throw std::runtime_error("Invalid EtherCAT channel");
+          }
+          name = std::string(prefix) + "_" + std::to_string(id);
+        }
 
         ecat_map.emplace(id, EcatMetadata{
                                 .ecat_id = id,
@@ -120,7 +170,6 @@ private:
                                 .channel = channel,
                             });
       });
-    }
   }
 
 };

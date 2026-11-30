@@ -21,6 +21,12 @@ endif()
 set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
     Debug Release RelWithDebInfo MinSizeRel)
 
+set(ADVRF_LOG_LEVEL "INFO" CACHE STRING "Minimum middleware log level")
+set_property(CACHE ADVRF_LOG_LEVEL PROPERTY STRINGS TRACE DEBUG INFO WARN ERROR CRITICAL OFF)
+if(NOT ADVRF_LOG_LEVEL MATCHES "^(TRACE|DEBUG|INFO|WARN|ERROR|CRITICAL|OFF)$")
+    message(FATAL_ERROR "ADVRF_LOG_LEVEL must be TRACE, DEBUG, INFO, WARN, ERROR, CRITICAL or OFF")
+endif()
+
 option(BUILD_MIDDLEWARE_FASTDDS "Build the FastDDS backend" OFF)
 option(BUILD_MIDDLEWARE_CYCLONEDDS "Build the CycloneDDS backend" OFF)
 option(BUILD_MIDDLEWARE_ZENOH "Build the Zenoh backend" OFF)
@@ -51,33 +57,13 @@ function(ensure_submodule path)
   endif()
 endfunction()
 
-# Path containing robot configurations
-set(CONFIG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/config/advrf_config/configs")
-
-# Find all entries in the configs directory
-file(GLOB CONFIG_ENTRIES
-    LIST_DIRECTORIES true
-    "${CONFIG_DIR}/*"
-)
-
-set(AVAILABLE_CONFIGS "")
-
-foreach(ENTRY ${CONFIG_ENTRIES})
-    if(IS_DIRECTORY "${ENTRY}")
-        get_filename_component(CONFIG_NAME "${ENTRY}" NAME)
-        list(APPEND AVAILABLE_CONFIGS "${CONFIG_NAME}")
-    endif()
-endforeach()
-
-set(SELECT_CONFIG "ecat-pegasus-config"
-    CACHE STRING "Robot configuration"
-)
-
-set_property(CACHE SELECT_CONFIG PROPERTY STRINGS
-    ${AVAILABLE_CONFIGS}
-)
-
 set(STAGING_PREFIX "${CMAKE_BINARY_DIR}/stage")
+
+# improve the make clean
+set_property(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES
+    "${CMAKE_BINARY_DIR}/packages"
+    "${STAGING_PREFIX}"
+)
 
 set(PACKAGE_PREFIX_PATH
     "${STAGING_PREFIX}"
@@ -104,6 +90,7 @@ function(add_package name relative_source)
             "-DCMAKE_PREFIX_PATH:STRING=${PACKAGE_PREFIX_PATH}"
             "-DADVRF_RUNTIME_PREFIX:PATH=${CMAKE_INSTALL_PREFIX}"
             "-DCMAKE_BUILD_TYPE:STRING=${CMAKE_BUILD_TYPE}"
+            "-DADVRF_LOG_LEVEL:STRING=${ADVRF_LOG_LEVEL}"
             "-DBUILD_MIDDLEWARE_FASTDDS:BOOL=${BUILD_MIDDLEWARE_FASTDDS}"
             "-DBUILD_MIDDLEWARE_CYCLONEDDS:BOOL=${BUILD_MIDDLEWARE_CYCLONEDDS}"
             "-DBUILD_MIDDLEWARE_ZENOH:BOOL=${BUILD_MIDDLEWARE_ZENOH}"

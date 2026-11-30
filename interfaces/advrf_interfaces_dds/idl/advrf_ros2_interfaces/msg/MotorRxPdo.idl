@@ -5,7 +5,8 @@ module advrf_ros2_interfaces {
   module msg {
     module dds_ {
       /** @brief State of the configured motor drives. */
-      struct Motor_ {
+      @final
+      struct MotorRxPdo_ {
         /// Acquisition timestamp and frame metadata.
         std_msgs::msg::dds_::Header_ header;
         /// Drive names; every following sequence uses this order.
@@ -34,12 +35,10 @@ module advrf_ros2_interfaces {
         sequence<float>   demanded_torque;
         /// Requested currents.
         sequence<float>   demanded_current;
-        /// Applied controller effort.
-        sequence<float>   control_effort;
         /// Motor temperatures.
         sequence<float>   motor_temp;
         /// Drive temperatures.
-        sequence<int32>   drive_temp;
+        sequence<float>   drive_temp;
         /// Drive error codes.
         sequence<uint32>  error_code;
         /// Human-readable drive error reports.

@@ -1,10 +1,11 @@
-#include "advrf_cyclonedds_plugin/adapters/dds_adapter_service.hpp"
 #include <dds/dds.hpp>
 #include <iostream>
 #include <memory>
+#include <utility>
 
 #include <advrf_middleware_core/plugin/plugin_exec.hpp>
 
+#include "advrf_cyclonedds_plugin/adapters/dds_adapter_service.hpp"
 #include "advrf_cyclonedds_plugin/adapters/dds_adapter_publishers.hpp"
 #include "advrf_cyclonedds_plugin/adapters/dds_adapter_subscribers.hpp"
 #include "advrf_cyclonedds_plugin/config/plugin_config.hpp"
@@ -16,23 +17,28 @@ int main(int argc, char** argv)
     using namespace advrf::cyclonedds_plugin;
     try
     {
-        const auto options = parse_common_options(argc, argv);
+        // plugin config
+        DiscoveryOptions discovery_options;
+        const auto options = parse_common_options(argc, argv, discovery_options);
         if (options.help)
         {
-            std::cout << "Usage: cyclonedds_plugin [OPTIONS]\n" << common_options_help();
-            return 0;
+            std::cout << "Usage: cyclonedds_plugin [OPTIONS]\n" << common_options_help()
+                      << "  --discover <MODE>        configured or scan\n";
+            return 0; 
         }
-        const auto path = options.config_path.empty()
-                              ? advrf::middleware::config::middleware_config_path()
-                              : options.config_path;
-        const auto file = ConfigFile::load(path);
-        auto config = parse_plugin_config(file);
+
+        const auto path = options.config_path.empty() ? advrf::middleware::config::middleware_config_path() : options.config_path;
+        const auto file = advrf::middleware::config::ConfigFile::load(path);
+        
+        auto config = advrf::cyclonedds_plugin::parse_plugin_config(file);
         options.runtime.apply(config.common.runtime);
+        discovery_options.apply(config.common.discovery);
+        
         advrf::cyclonedds_plugin::validate(config);
         const auto& robot = config.common.robot;
         const auto& runtime = config.common.runtime;
-        ConfigTopics topics({robot.ns, robot.robot_name});
 
+        ConfigTopics topics({robot.ns, robot.robot_name});
         advrf::middleware::ecat::EcatDiscover discover;
         if (!discover.start(SHM_NRT_RX_PDO))
         {
@@ -40,7 +46,22 @@ int main(int argc, char** argv)
             return 1;
         }
 
-        const auto ecat_map = discover.discover(extract_pdo_ids(robot));
+        // discover ecat devices
+        const auto& discovery = config.common.discovery;
+        const auto ecat_map = discovery.mode == CommonConfig::DiscoveryConfig::Mode::Scan
+            ? discover.scan(std::chrono::milliseconds(discovery.scan_duration_ms))
+            : discover.discover(extract_pdo_ids(robot));
+        for (const auto& [id, metadata] : ecat_map)
+        {
+            LOG_INFO("Discovered EtherCAT device: ID={}, name={}, type={}, channel={}",
+                     id, metadata.name, static_cast<int>(metadata.type), static_cast<int>(metadata.channel));
+        }
+        for (const auto id : extract_pdo_ids(robot))
+        {
+            if (ecat_map.find(id) == ecat_map.end())
+                throw std::runtime_error("EtherCAT ID " + std::to_string(id) + " not observed during discovery");
+        }
+
         dds::domain::DomainParticipant participant_pub(config.dds.domain_id);
         dds::domain::DomainParticipant participant_sub(config.dds.domain_id);
         dds::domain::DomainParticipant participant_service(config.dds.domain_id);
@@ -67,9 +88,10 @@ int main(int argc, char** argv)
             {"dds_adapter_subscribers", subscribers, period_from_rate(runtime.rate_subscribers)});
         exec.register_adapter({"dds_adapter_service", service,
             period_from_rate(runtime.rate_service)});
+            
         LOG_INFO("Configuration: {}; DDS domain: {}; publishers: {} Hz; subscribers: {} Hz; "
                  "service: {} Hz",
-            file.path.string(), config.dds.domain_id, runtime.rate_publishers,
+            path.string(), config.dds.domain_id, runtime.rate_publishers,
             runtime.rate_subscribers, runtime.rate_service);
         exec.start();
         return 0;

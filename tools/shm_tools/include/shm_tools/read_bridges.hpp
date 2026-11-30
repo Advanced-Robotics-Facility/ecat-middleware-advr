@@ -34,7 +34,7 @@ protected:
         "pump", bridge_->payload.rx_queue);
 
     register_queue<iit::advrf::Ec_slave_pdo>(
-        "valve", bridge_->payload.rx_queue));
+        "valve", bridge_->payload.rx_queue);
   }
 };
 
@@ -46,7 +46,7 @@ public:
 protected:
   void declare() override {
     register_queue<iit::advrf::Ec_slave_pdo>(
-        "motor", bridge_->payload.tx_queue));
+        "motor", bridge_->payload.tx_queue);
 
     register_queue<iit::advrf::Ec_slave_pdo>(
         "pump", bridge_->payload.tx_queue);

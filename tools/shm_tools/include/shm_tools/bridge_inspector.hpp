@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -74,19 +75,25 @@ protected:
         {name, Proto::descriptor()->full_name(), Queue::capacity,
 
          [name, &queue](MessageMap &messages, bool history) {
-           if (history) {
-            ShmProtoHelper helper;
-            Proto msg;
-            helper.peek_all(queue, msg, [&](const Proto& received) {
-              messages[name].push_back(std::make_unique<Proto>(received));
-            });
-            return;
-           }
-
-           auto msg = std::make_unique<Proto>();
-           ShmProtoHelper helper;
-           if (helper.peek_latest(queue, *msg)) {
-             messages[name].push_back(std::move(msg));
+           const auto count = queue.size();
+           for (std::size_t i = history ? 0 : (count ? count - 1 : 0);
+                i < count; ++i) {
+             typename std::decay_t<decltype(queue.buf)>::value_type frame{};
+             if (!queue.peek(i, frame) || frame.size < PROTO_FRAME_HEADER_BYTES ||
+                 frame.size > sizeof(frame.buf))
+               continue;
+             const uint32_t payload_size =
+                 static_cast<uint32_t>(frame.buf[0]) |
+                 (static_cast<uint32_t>(frame.buf[1]) << 8) |
+                 (static_cast<uint32_t>(frame.buf[2]) << 16) |
+                 (static_cast<uint32_t>(frame.buf[3]) << 24);
+             if (payload_size == 0 ||
+                 static_cast<std::size_t>(payload_size) + PROTO_FRAME_HEADER_BYTES != frame.size)
+               continue;
+             auto msg = std::make_unique<Proto>();
+             if (msg->ParseFromArray(frame.buf + PROTO_FRAME_HEADER_BYTES,
+                                     static_cast<int>(payload_size)))
+               messages[name].push_back(std::move(msg));
            }
          },
 

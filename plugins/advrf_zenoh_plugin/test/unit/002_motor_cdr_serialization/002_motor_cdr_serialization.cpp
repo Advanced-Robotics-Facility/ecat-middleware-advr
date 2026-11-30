@@ -74,9 +74,8 @@ int main()
     std::vector<float> demanded_vel;
     std::vector<float> demanded_torque;
     std::vector<float> demanded_current;
-    std::vector<float> control_effort;
     std::vector<float> motor_temp;
-    std::vector<std::int32_t> drive_temp;
+    std::vector<float> drive_temp;
     std::vector<std::uint32_t> error_code;
     std::vector<std::string> error_report;
     std::vector<std::uint32_t> fault;
@@ -86,7 +85,7 @@ int main()
     cdr >> name >> statusword >> modes_of_op;
     cdr >> motor_pos >> motor_vel >> link_pos >> link_vel;
     cdr >> current >> torque >> demanded_pos >> demanded_vel;
-    cdr >> demanded_torque >> demanded_current >> control_effort >> motor_temp;
+    cdr >> demanded_torque >> demanded_current >> motor_temp;
     cdr >> drive_temp >> error_code >> error_report >> fault >> rtt;
 
     assert(sec == 124);
@@ -105,9 +104,8 @@ int main()
     assert(demanded_vel == std::vector<float>({8.0F, 8.0F}));
     assert(demanded_torque == std::vector<float>({9.0F, 9.0F}));
     assert(demanded_current == std::vector<float>({10.0F, 10.0F}));
-    assert(control_effort == std::vector<float>({11.0F, 11.0F}));
     assert(motor_temp == std::vector<float>({12.0F, 12.0F}));
-    assert(drive_temp == std::vector<std::int32_t>({13, 13}));
+    assert(drive_temp == std::vector<float>({13.0F, 13.0F}));
     assert(error_code == std::vector<std::uint32_t>({14, 14}));
     assert(error_report == std::vector<std::string>({"ok", "ok"}));
     assert(fault == std::vector<std::uint32_t>({0, 0}));

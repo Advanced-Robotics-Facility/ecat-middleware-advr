@@ -6,7 +6,7 @@
 #include <advrf_ros2_interfaces/msg/ForceTorquePubSubTypes.hpp>
 #include <advrf_ros2_interfaces/msg/GripperPubSubTypes.hpp>
 #include <advrf_ros2_interfaces/msg/ImuPubSubTypes.hpp>
-#include <advrf_ros2_interfaces/msg/MotorPubSubTypes.hpp>
+#include <advrf_ros2_interfaces/msg/MotorRxPdoPubSubTypes.hpp>
 #include <advrf_ros2_interfaces/msg/PowerBoardPubSubTypes.hpp>
 #include <advrf_ros2_interfaces/msg/PumpPubSubTypes.hpp>
 #include <advrf_ros2_interfaces/msg/ValvePubSubTypes.hpp>
@@ -95,7 +95,7 @@ private:
 
 using ImuMsg = ::advrf_ros2_interfaces::msg::dds_::Imu_;
 using JointStateMsg = ::sensor_msgs::msg::dds_::JointState_;
-using MotorMsg = ::advrf_ros2_interfaces::msg::dds_::Motor_;
+using MotorMsg = ::advrf_ros2_interfaces::msg::dds_::MotorRxPdo_;
 using PowerBoardMsg = ::advrf_ros2_interfaces::msg::dds_::PowerBoard_;
 using PumpMsg = ::advrf_ros2_interfaces::msg::dds_::Pump_;
 using ForceTorqueMsg = ::advrf_ros2_interfaces::msg::dds_::ForceTorque_;
@@ -104,7 +104,7 @@ using GripperMsg = ::advrf_ros2_interfaces::msg::dds_::Gripper_;
 
 using ImuMsgPubSubType = ::advrf_ros2_interfaces::msg::dds_::Imu_PubSubType;
 using JointStateMsgPubSubType = ::sensor_msgs::msg::dds_::JointState_PubSubType;
-using MotorMsgPubSubType = ::advrf_ros2_interfaces::msg::dds_::Motor_PubSubType;
+using MotorMsgPubSubType = ::advrf_ros2_interfaces::msg::dds_::MotorRxPdo_PubSubType;
 using PowerBoardMsgPubSubType = ::advrf_ros2_interfaces::msg::dds_::PowerBoard_PubSubType;
 using PumpMsgPubSubType = ::advrf_ros2_interfaces::msg::dds_::Pump_PubSubType;
 using ForceTorqueMsgPubSubType = ::advrf_ros2_interfaces::msg::dds_::ForceTorque_PubSubType;
