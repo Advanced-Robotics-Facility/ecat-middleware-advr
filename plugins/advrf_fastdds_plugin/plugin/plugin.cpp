@@ -71,7 +71,34 @@ int main(int argc, char** argv) {
             throw std::runtime_error("Failed to initialize DDS subscribers");
         auto service = std::make_shared<DDSAdapterService>(topics, robot, participant_service.get(), config.dds);
 
+        using Watchdog = advrf::middleware::watchdog::CommandWatchdog;
+        auto watchdog = std::make_shared<Watchdog>();
+        subscribers->set_command_watchdog(watchdog);
+        service->set_control_watchdog(watchdog);
+        
+        watchdog->register_action(std::chrono::milliseconds(10),
+            [](uint32_t id) { LOG_WARN("Watchdog motor {}: command timeout", id); }, true);
+        
+        watchdog->register_action(std::chrono::milliseconds(100),
+            [ecat_map, weak_service = std::weak_ptr<DDSAdapterService>(service)](uint32_t id) {
+                auto service = weak_service.lock();
+                if (!service) return;
+                using Channel = advrf::middleware::shm::ChannelRx;
+                LOG_ERROR("EtherCAT fault detected for device {}", id);
+                for (const auto& [device_id, info] : ecat_map) {
+                    if (info.channel != Channel::Motor && info.channel != Channel::Gripper)
+                        continue;
+                    try {
+                        LOG_ERROR("EtherCAT stopping device {}", device_id);
+                        service->fault_and_stop_motor(device_id);
+                    } catch (const std::exception& e) {
+                        LOG_ERROR("Failed to stop device {}: {}", device_id, e.what());
+                    }
+                }
+            });
+
         advrf::middleware::plugin::PluginExec exec;
+        exec.register_timer("watchdog", watchdog->check_period(), [watchdog] { watchdog->check(); });
         exec.register_adapter({"dds_adapter_publishers", publishers, period_from_rate(runtime.rate_publishers)});
         exec.register_adapter({"dds_adapter_subscribers", subscribers, period_from_rate(runtime.rate_subscribers)});
         exec.register_adapter({"dds_adapter_service", service, period_from_rate(runtime.rate_service)});

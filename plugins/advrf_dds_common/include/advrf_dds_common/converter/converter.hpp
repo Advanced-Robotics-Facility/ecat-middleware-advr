@@ -96,15 +96,63 @@ namespace advrf::dds_common::convert::protobuf {
         const advrf_ros2_interfaces::msg::dds_::ReplCmd_Content_Vector_& request,
         std::vector<iit::advrf::Repl_cmd>& pb);
 
+    // Internal per-device view of the MotorTxPdo arrays.
+    class MotorTxValues {
+    public:
+        int32_t& ecat_id() { return ecat_id_; }
+        int32_t ecat_id() const { return ecat_id_; }
+        float& pos_ref() { return pos_ref_; }
+        float pos_ref() const { return pos_ref_; }
+        float& vel_ref() { return vel_ref_; }
+        float vel_ref() const { return vel_ref_; }
+        float& tor_ref() { return tor_ref_; }
+        float tor_ref() const { return tor_ref_; }
+        float& cur_ref() { return cur_ref_; }
+        float cur_ref() const { return cur_ref_; }
+        float& gain_0() { return gain_0_; }
+        float gain_0() const { return gain_0_; }
+        float& gain_1() { return gain_1_; }
+        float gain_1() const { return gain_1_; }
+        float& gain_2() { return gain_2_; }
+        float gain_2() const { return gain_2_; }
+        float& gain_3() { return gain_3_; }
+        float gain_3() const { return gain_3_; }
+        float& gain_4() { return gain_4_; }
+        float gain_4() const { return gain_4_; }
+        uint32_t& fault_ack() { return fault_ack_; }
+        uint32_t fault_ack() const { return fault_ack_; }
+        uint32_t& ts() { return ts_; }
+        uint32_t ts() const { return ts_; }
+        uint32_t& op_idx_aux() { return op_idx_aux_; }
+        uint32_t op_idx_aux() const { return op_idx_aux_; }
+        float& aux() { return aux_; }
+        float aux() const { return aux_; }
+    private:
+        int32_t ecat_id_{};
+        float pos_ref_{};
+        float vel_ref_{};
+        float tor_ref_{};
+        float cur_ref_{};
+        float gain_0_{};
+        float gain_1_{};
+        float gain_2_{};
+        float gain_3_{};
+        float gain_4_{};
+        uint32_t fault_ack_{};
+        uint32_t ts_{};
+        uint32_t op_idx_aux_{};
+        float aux_{};
+    };
+
     void from_dds(
-        const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+        const MotorTxValues& msgdds,
         iit::advrf::Motor_xt_tx_pdo& pb);
 
     void from_dds(
-        const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+        const MotorTxValues& msgdds,
         iit::advrf::Motor_tx_pdo& pb);
 
-    inline bool motor_command_at(const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& batch, std::size_t index, advrf_ros2_interfaces::msg::dds_::MotorCommand_& command)
+    inline bool motor_command_at(const advrf_ros2_interfaces::msg::dds_::MotorTxPdo_& batch, std::size_t index, MotorTxValues& command)
     {
         const auto size = batch.ecat_id().size();
         if (index >= size || batch.pos_ref().size() != size || batch.vel_ref().size() != size || batch.tor_ref().size() != size || batch.cur_ref().size() != size || batch.gain_0().size() != size || batch.gain_1().size() != size || batch.gain_2().size() != size || batch.gain_3().size() != size || batch.gain_4().size() != size || batch.fault_ack().size() != size || batch.ts().size() != size || batch.op_idx_aux().size() != size || batch.aux().size() != size) return false;
@@ -125,10 +173,10 @@ namespace advrf::dds_common::convert::protobuf {
         return true;
     }
 
-    void from_dds(const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+    void from_dds(const MotorTxValues& msgdds,
                 iit::advrf::Cia402_tx_pdo& pb);
 
-    void from_dds(const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+    void from_dds(const MotorTxValues& msgdds,
                   iit::advrf::Ec_slave_pdo::Type type,
                   iit::advrf::Ec_slave_pdo& pb);
 

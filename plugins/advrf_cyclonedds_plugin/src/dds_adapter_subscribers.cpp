@@ -23,7 +23,7 @@ bool DDSAdapterSubscribers::init(
           result.reserve(msg.ecat_id().size());
 
           for (std::size_t i = 0; i < msg.ecat_id().size(); ++i) {
-            advrf_ros2_interfaces::msg::dds_::MotorCommand_ element;
+            advrf::dds_common::convert::protobuf::MotorTxValues element;
             if (!advrf::dds_common::convert::protobuf::motor_command_at(msg, i, element)) {
                 LOG_ERROR("Motor TX command arrays have different lengths");
                 return std::vector<iit::advrf::Ec_slave_pdo>{};

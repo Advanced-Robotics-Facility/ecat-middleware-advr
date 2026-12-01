@@ -45,12 +45,13 @@ inline DdsConfig parse_dds_config(const YAML::Node& root) {
     check_keys(service, {"transport", "command_uri", "timeout_ms"}, "dds.service");
     const auto transport = value<std::string>(service, "transport", "zmq", "dds.service");
     using advrf::middleware::adapters::service::ServiceTransport;
-    if (transport == "shm") throw ConfigError("dds.service.transport: shm is unsupported by the v3 master; use zmq");
+    if (transport == "shm") cfg.service.transport = ServiceTransport::Shm;
     else if (transport == "zmq") cfg.service.transport = ServiceTransport::Zmq;
     else throw ConfigError("dds.service.transport: expected shm or zmq");
     cfg.service.command_uri = value<std::string>(service, "command_uri", cfg.service.command_uri, "dds.service");
     cfg.service.timeout_ms = unsigned_value(service, "timeout_ms", 1000, "dds.service");
-    if (cfg.service.command_uri.empty() || cfg.service.timeout_ms == 0 || cfg.service.timeout_ms > 60000)
+    if ((cfg.service.transport == ServiceTransport::Zmq && cfg.service.command_uri.empty()) ||
+        cfg.service.timeout_ms == 0 || cfg.service.timeout_ms > 60000)
         throw ConfigError("dds.service: provide URI and timeout between 1 and 60000 ms");
     const auto qos = section(node, "qos", "dds");
     if (qos["state"] || qos["command"]) {

@@ -140,9 +140,8 @@ public:
             entry.generation = ++generation_;
             for (auto& warning : entry.callback_warnings) warning.reset();
         }
-        const bool accepted = forward();
-        if (!accepted) LOG_DEBUG("Watchdog motor {}: TX queue rejected message", id);
-        return accepted;
+
+        return forward();
     }
 
 private:

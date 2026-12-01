@@ -35,9 +35,9 @@ target_include_directories(zmq_plugin
           
 target_link_libraries(zmq_plugin
     PUBLIC
+    advrf_middleware_core
     ecat_master::ecat_core
     ecat_master::ecat_master_pb
-    advrf_middleware_core
     ${ZeroMQ_LIBRARY}
     )
 

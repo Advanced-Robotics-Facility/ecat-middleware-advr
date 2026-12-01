@@ -1,14 +1,14 @@
-#include "advrf_middleware_core/utils/ecat_discover.hpp"
-#include <publisher/zmq_publisher.hpp>
-#include <subscriber/zmq_subscriber.hpp>
-#include  <service/zmq_service.hpp>
+#include <advrf_middleware_core/utils/ecat_discover.hpp>
 #include <advrf_middleware_core/plugin/plugin_exec.hpp>
+
+#include "advrf_zmq_plugin/service/zmq_service.hpp"
+#include "advrf_zmq_plugin/publisher/zmq_publisher.hpp"
+#include "advrf_zmq_plugin/subscriber/zmq_subscriber.hpp"
 
 #include <chrono>
 #include <csignal>
 #include <exception>
 #include <iostream>
-#include <vector>
 
 using namespace advrf::zmq_plugin;
 using namespace advrf::middleware::config;
@@ -83,7 +83,7 @@ int main(int argc, char** argv)
             });
 
         advrf::middleware::plugin::PluginExec exec;
-        exec.register_timer(watchdog->check_period(), [watchdog] { watchdog->check(); });
+        exec.register_timer("watchdog", watchdog->check_period(), [watchdog] { watchdog->check(); });
         exec.register_adapter(advrf::middleware::plugin::Process{
             "zmq_adapter_publisher", publisher_mng, std::chrono::microseconds{3000}});
 

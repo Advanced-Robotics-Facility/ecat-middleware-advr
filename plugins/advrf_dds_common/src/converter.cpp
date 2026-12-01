@@ -229,7 +229,7 @@ void advrf::dds_common::convert::protobuf::from_dds(
 
 
 void advrf::dds_common::convert::protobuf::from_dds(
-        const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+        const advrf::dds_common::convert::protobuf::MotorTxValues& msgdds,
         iit::advrf::Motor_xt_tx_pdo& pb)
         {
             pb.set_pos_ref(msgdds.pos_ref());
@@ -247,7 +247,7 @@ void advrf::dds_common::convert::protobuf::from_dds(
         }
 
 void advrf::dds_common::convert::protobuf::from_dds(
-    const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+    const advrf::dds_common::convert::protobuf::MotorTxValues& msgdds,
     iit::advrf::Motor_tx_pdo& pb){
         pb.set_pos_ref(msgdds.pos_ref());
         pb.set_gainp(msgdds.gain_0());
@@ -257,7 +257,7 @@ void advrf::dds_common::convert::protobuf::from_dds(
     }
 
 void advrf::dds_common::convert::protobuf::from_dds(
-    const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+    const advrf::dds_common::convert::protobuf::MotorTxValues& msgdds,
     iit::advrf::Cia402_tx_pdo& pb){
         pb.set_gain_0(msgdds.gain_0());
         pb.set_gain_1(msgdds.gain_1());
@@ -270,7 +270,7 @@ void advrf::dds_common::convert::protobuf::from_dds(
         pb.set_target_pos(msgdds.pos_ref());
     }
 
-void advrf::dds_common::convert::protobuf::from_dds(const advrf_ros2_interfaces::msg::dds_::MotorCommand_& msgdds,
+void advrf::dds_common::convert::protobuf::from_dds(const advrf::dds_common::convert::protobuf::MotorTxValues& msgdds,
                                  iit::advrf::Ec_slave_pdo::Type type,
                                  iit::advrf::Ec_slave_pdo& pb) {
     // Discovery reports RX types; the master requires the corresponding TX

@@ -17,7 +17,8 @@
 
 namespace advrf::middleware::adapters::service
 {
-enum class ServiceTransport { Zmq };
+enum class ServiceTransport { Zmq, Shm };
+
 struct ServiceConfig {
     ServiceTransport transport{ServiceTransport::Zmq};
     std::string command_uri{"tcp://127.0.0.1:5555"};
@@ -27,16 +28,16 @@ struct ServiceConfig {
 class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
     public:
         AdapterServiceServer() = default;
-        explicit AdapterServiceServer(ServiceConfig config) : config_(std::move(config)), use_zmq_(true) {}
+        explicit AdapterServiceServer(ServiceConfig config) : config_(std::move(config)), use_zmq_(config_.transport == ServiceTransport::Zmq) {}
         virtual ~AdapterServiceServer() { close(); }
 
-        /// Attach before starting the adapter; do not replace it while the service runs.
+   
         void set_control_watchdog(std::shared_ptr<advrf::middleware::watchdog::CommandWatchdog> watchdog) {
             watchdog_ = std::move(watchdog);
         }
         std::shared_ptr<advrf::middleware::watchdog::CommandWatchdog> watchdog() const { return watchdog_; }
 
-        // Call before forwarding a request and after receiving its correlated reply.
+      
         bool watchdog_prepare_request(const iit::advrf::Repl_cmd& request) {
             using Watchdog = advrf::middleware::watchdog::CommandWatchdog;
             if (!watchdog_ || request.type() != iit::advrf::CTRL_CMD || !request.has_ctrl_cmd() ||
@@ -61,7 +62,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
                 watchdog_->fault(static_cast<uint32_t>(request.ctrl_cmd().board_id()));
         }
 
-        /// Connect to the shared-memory service.
+
         bool start() override {
             if (use_zmq_) {
                 if (!context_) context_ = zmq_ctx_new();
@@ -77,11 +78,16 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
         bool is_ok() const override { return use_zmq_ ? context_ != nullptr : client_transport().service_is_ok(); }
         void close() override { if (context_) { zmq_ctx_term(context_); context_ = nullptr; } }
         iit::advrf::Cmd_reply process_request(const iit::advrf::Repl_cmd& request) {
+            return dispatch(request);
+        }
+
+    private:
+        iit::advrf::Cmd_reply process_zmq_request(const iit::advrf::Repl_cmd& request) {
             iit::advrf::Cmd_reply reply;
             reply.set_type(iit::advrf::Cmd_reply::NACK);
             reply.set_cmd_type(request.type());
             reply.set_msg("Command service unavailable");
-            if (!use_zmq_ || !context_) return reply;
+            if (!context_) return reply;
             void* socket = zmq_socket(context_, ZMQ_REQ);
             if (!socket) return reply;
             const int timeout = static_cast<int>(config_.timeout_ms);
@@ -107,13 +113,14 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
             zmq_close(socket);
             return reply;
         }
+    public:
         template <typename Proto> bool push_request(Proto request) {
             return client_transport().push_request(request);
         }
         template <typename Proto> bool try_pop_reply(Proto &reply) {
             return client_transport().pop_reply(reply);
         }
-        // Serialize complete request/reply transactions, including watchdog STOPs.
+       
         iit::advrf::Cmd_reply stop_motor(uint32_t id) {
             iit::advrf::Repl_cmd request;
             request.set_type(iit::advrf::CTRL_CMD);
@@ -124,7 +131,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
                 LOG_ERROR("Watchdog motor {}: STOP not confirmed: {}", id, reply.msg());
             return reply;
         }
-        // Latch the watchdog fault before requesting the motor stop.
+
         iit::advrf::Cmd_reply fault_and_stop_motor(uint32_t id) {
             if (watchdog_) watchdog_->fault(id);
             return stop_motor(id);
@@ -146,7 +153,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
             }
             if (!push_request(request)) return reply;
             if (!try_pop_reply(reply)) {
-                // A late response cannot be reliably matched to a later request.
+              
                 service_uncertain_ = true;
                 reply.set_type(iit::advrf::Cmd_reply::NACK);
                 reply.set_cmd_type(request.type());
@@ -170,7 +177,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
                 reply.set_msg("Watchdog fault: STOP not confirmed");
                 return reply;
             }
-            auto reply = transact(request);
+            auto reply = use_zmq_ ? process_zmq_request(request) : transact(request);
             if (service_uncertain_) watchdog_uncertain_start(request);
             watchdog_observe_reply(request, reply);
             return reply;

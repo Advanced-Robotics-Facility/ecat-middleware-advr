@@ -1,3 +1,4 @@
+#include <advrf_dds_common/converter/converter.hpp>
 #include <chrono>
 #include <filesystem>
 #include <thread>
@@ -20,7 +21,7 @@ int main(int argc, char** argv)
     advrf::middleware::config::ConfigTopics topics({config_robot->ns, config_robot->robot_name});
     dds::domain::DomainParticipant participant(plugin_config.dds.domain_id);
 
-    using MotorMsg = advrf_ros2_interfaces::msg::dds_::MotorCommand_;
+    using MotorMsg = advrf::dds_common::convert::protobuf::MotorTxValues;
     using MotorVectorMsg = advrf_ros2_interfaces::msg::dds_::MotorTxPdo_;
 
     advrf::cyclonedds_plugin::DDSPublisher<MotorVectorMsg> publisher;

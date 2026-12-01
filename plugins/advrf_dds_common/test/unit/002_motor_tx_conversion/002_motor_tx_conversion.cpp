@@ -17,7 +17,7 @@ void assert_near(double actual, double expected)
 
 int main() {
     
-    advrf_ros2_interfaces::msg::dds_::MotorCommand_ input;
+    advrf::dds_common::convert::protobuf::MotorTxValues input;
 
     input.pos_ref() = 1.0f;
     input.gain_0() = 0;
@@ -40,7 +40,7 @@ int main() {
     batch.ts().push_back(0);
     batch.op_idx_aux().push_back(0);
     batch.aux().push_back(0);
-    advrf_ros2_interfaces::msg::dds_::MotorCommand_ extracted;
+    advrf::dds_common::convert::protobuf::MotorTxValues extracted;
     CHECK(advrf::dds_common::convert::protobuf::motor_command_at(batch, 0, extracted));
     CHECK(extracted.ecat_id() == 42);
     batch.vel_ref().clear();

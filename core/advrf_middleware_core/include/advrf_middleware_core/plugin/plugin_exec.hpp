@@ -12,11 +12,26 @@
 #include <thread>
 #include <vector>
 
+#ifdef __linux__
+#include <pthread.h>
+#endif
+
 #include "advrf_middleware_core/adapters/adapter_base.hpp"
 #include "advrf_middleware_core/utils/log.hpp"
 
 namespace advrf::middleware::plugin
 {
+
+inline void set_thread_name(const std::string& name)
+{
+#ifdef __linux__
+    const auto shortened = name.substr(0, 15);
+    const int error = pthread_setname_np(pthread_self(), shortened.c_str());
+    if (error != 0) LOG_WARN("Failed to name thread '{}': error {}", name, error);
+#else
+    (void)name;
+#endif
+}
 
 /**
  * @brief Runs one middleware adapter in a periodic worker thread.
@@ -28,7 +43,7 @@ class Process
 {
 public:
     /**
-     * @param name Name used in log messages.
+     * @param name Name used in logs and as the Linux thread name (up to 15 bytes).
      * @param adapter Adapter owned and executed by this process.
      * @param period Desired execution period.
      */
@@ -75,6 +90,7 @@ public:
 
         thread_ = std::thread([this, &running]
         {
+            set_thread_name(name_);
             const bool periodic = period_.count() > 0;
             auto next = std::chrono::steady_clock::now();
             auto next_health = next + std::chrono::seconds(1);
@@ -171,10 +187,15 @@ public:
     }
 
     // Register timers before start. Each timer runs in its own worker thread.
-    void register_timer(std::chrono::microseconds period, std::function<void()> callback)
+    void register_timer(std::string name, std::chrono::microseconds period, std::function<void()> callback)
     {
         if (period.count() <= 0 || !callback) throw std::invalid_argument("invalid timer");
-        timers_.push_back({period, std::move(callback)});
+        timers_.push_back({std::move(name), period, std::move(callback)});
+    }
+
+    void register_timer(std::chrono::microseconds period, std::function<void()> callback)
+    {
+        register_timer("timer", period, std::move(callback));
     }
 
     /**
@@ -201,6 +222,7 @@ public:
         if (running_) {
             for (const auto& timer : timers_) {
                 timer_threads_.emplace_back([this, timer] {
+                    set_thread_name(timer.name);
                     std::unique_lock<std::mutex> lock(timer_mutex_);
                     while (running_) {
                         if (timer_cv_.wait_for(lock, timer.period, [this] { return !running_; })) break;
@@ -249,7 +271,7 @@ private:
 
     std::atomic_bool running_{false};
     std::vector<Process> processes_;
-    struct Timer { std::chrono::microseconds period; std::function<void()> callback; };
+    struct Timer { std::string name; std::chrono::microseconds period; std::function<void()> callback; };
     std::vector<Timer> timers_;
     std::vector<std::thread> timer_threads_;
     std::mutex timer_mutex_;

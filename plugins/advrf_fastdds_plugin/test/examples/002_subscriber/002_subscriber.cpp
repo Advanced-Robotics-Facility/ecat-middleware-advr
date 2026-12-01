@@ -1,3 +1,4 @@
+#include <advrf_dds_common/converter/converter.hpp>
 #include <chrono>
 #include <csignal>
 #include <filesystem>
@@ -14,7 +15,7 @@
 #include "advrf_fastdds_plugin/publisher/dds_publisher.hpp"
 
 using MotorVectorXtTxMsg = advrf_ros2_interfaces::msg::dds_::MotorTxPdo_;
-using MotorTxMsg = advrf_ros2_interfaces::msg::dds_::MotorCommand_;
+using MotorTxMsg = advrf::dds_common::convert::protobuf::MotorTxValues;
 using MotorTxPubSubType = advrf_ros2_interfaces::msg::dds_::MotorTxPdo_PubSubType;
 
 static volatile std::sig_atomic_t running = 1;

@@ -1,5 +1,7 @@
 #include <zmq_addon.hpp>
 #include <zmq.hpp>
+
+#include <pb_utils.h>
 #include <advrf_middleware_core/adapters/adapter_service.hpp>
 
 
@@ -54,7 +56,7 @@ public:
         }
 
         if ( verbose ) {
-            DPRINTF("[0MQ Rep] pb_msg\n%s\n", pb_msg.DebugString().c_str());
+            LOG_INFO("[0MQ Rep] pb_msg\n%s\n", pb_msg.DebugString().c_str());
         }
 
 
@@ -67,11 +69,11 @@ public:
         }
 
         if ( verbose ) {
-            DPRINTF("[0MQ Rep] pb_reply\n%s\n", pb_reply.DebugString().c_str());
+            LOG_INFO("[0MQ Rep] pb_reply\n%s\n", pb_reply.DebugString().c_str());
         }
 
         if (!pb_reply.SerializeToArray(pb_repl_buf, sizeof(pb_repl_buf))) {
-            printf("[0MQ Rep] failed to serialize reply\n");
+            LOG_INFO("[0MQ Rep] failed to serialize reply\n");
             return;
         }
         reply_size = pb_reply.ByteSizeLong();
