@@ -66,7 +66,7 @@ void print_help(const char* program)
     std::cout
         << "Usage:\n"
         << "  " << program << " [--key ZENOH_KEY]\n\n"
-        << "Decode ROS 2 MotorTxPdoVector CDR samples with the Zenoh plugin's\n"
+        << "Decode ROS 2 MotorTxPdo CDR samples with the Zenoh plugin's\n"
         << "motor-command deserializer and print the resulting middleware PDOs.\n\n"
         << "If --key is omitted, the motor command key is read from the installed\n"
         << "robot configuration.\n";
@@ -140,7 +140,7 @@ int main(int argc, char** argv)
                 {
                     std::cerr
                         << "Could not decode sample as a ROS 2 "
-                        << "MotorTxPdoVector CDR payload\n";
+                        << "MotorTxPdo CDR payload\n";
                     return;
                 }
 

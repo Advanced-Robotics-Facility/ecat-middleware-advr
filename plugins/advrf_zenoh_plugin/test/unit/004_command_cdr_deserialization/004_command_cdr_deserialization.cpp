@@ -36,14 +36,17 @@ std::vector<std::uint8_t> serialize(const Message& message)
 
 int main()
 {
-    advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_ joints;
-    auto& joint = joints.data().emplace_back();
-    joint.ecat_id(42);
-    joint.tor_ref(1.0F);
-    joint.pos_ref(2.0F);
-    joint.vel_ref(3.0F);
-    joint.cur_ref(4.0F);
-    joint.gain_0(5.0F);
+    advrf_ros2_interfaces::msg::dds_::MotorTxPdo_ joints;
+    joints.ecat_id().push_back(42);
+    joints.tor_ref().push_back(1.0F);
+    joints.pos_ref().push_back(2.0F);
+    joints.vel_ref().push_back(3.0F);
+    joints.cur_ref().push_back(4.0F);
+    joints.gain_0().push_back(5.0F);
+    joints.gain_1().push_back(0); joints.gain_2().push_back(0);
+    joints.gain_3().push_back(0); joints.gain_4().push_back(0);
+    joints.fault_ack().push_back(0); joints.ts().push_back(0);
+    joints.op_idx_aux().push_back(0); joints.aux().push_back(0);
 
     std::vector<Pdo> pdos;
     const Ros2CdrDeserializer joint_decoder(Ros2CommandType::Joint);

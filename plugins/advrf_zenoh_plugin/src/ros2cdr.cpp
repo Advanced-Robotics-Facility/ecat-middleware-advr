@@ -93,10 +93,28 @@ bool deserialize_single(const Payload& payload,
     return true;
 }
 
+template<typename Convert>
+bool deserialize_motors(const Payload& payload, std::vector<Pdo>& pdos, Convert&& convert)
+{
+    pdos.clear();
+    advrf_ros2_interfaces::msg::dds_::MotorTxPdo_ message;
+    if (!ros2cdr::deserialize_idl(payload, message) || message.ecat_id().empty()) return false;
+    for (std::size_t i = 0; i < message.ecat_id().size(); ++i) {
+        advrf::dds_common::convert::protobuf::MotorTxValues command;
+        if (!advrf::dds_common::convert::protobuf::motor_command_at(message, i, command)) {
+            pdos.clear();
+            return false;
+        }
+        Pdo pdo;
+        convert(command, pdo);
+        pdos.emplace_back(std::move(pdo));
+    }
+    return true;
+}
+
 bool deserialize_joint(const Payload& payload, std::vector<Pdo>& pdos)
 {
-    using Message = advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_;
-    return deserialize_vector<Message>(payload, pdos,
+    return deserialize_motors(payload, pdos,
         [](const auto& command, Pdo& pdo)
         {
             pdo.set_type(Pdo::TX_CIA402);
@@ -116,8 +134,7 @@ bool deserialize_joint(const Payload& payload, std::vector<Pdo>& pdos)
 
 bool deserialize_motor(const Payload& payload, std::vector<Pdo>& pdos)
 {
-    using Message = advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_;
-    return deserialize_vector<Message>(payload, pdos,
+    return deserialize_motors(payload, pdos,
         [](const auto& command, Pdo& pdo)
         {
             pdo.set_type(Pdo::TX_MOTOR);
@@ -133,8 +150,7 @@ bool deserialize_motor(const Payload& payload, std::vector<Pdo>& pdos)
 
 bool deserialize_motor_xt(const Payload& payload, std::vector<Pdo>& pdos)
 {
-    using Message = advrf_ros2_interfaces::msg::dds_::MotorTxPdoVector_;
-    return deserialize_vector<Message>(payload, pdos,
+    return deserialize_motors(payload, pdos,
         [](const auto& command, Pdo& pdo)
         {
             pdo.set_type(Pdo::TX_XT_MOTOR);
