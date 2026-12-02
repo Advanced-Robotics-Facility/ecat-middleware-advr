@@ -39,7 +39,13 @@ public:
     }
 
     void check(Clock::time_point now = Clock::now()) {
-        struct PendingAction { Callback callback; uint32_t id; uint64_t generation; };
+        struct PendingAction {
+            Callback callback;
+            uint32_t id;
+            uint64_t generation;
+            Clock::duration elapsed;
+            std::chrono::milliseconds timeout;
+        };
         std::vector<PendingAction> pending;
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -51,7 +57,8 @@ public:
                     if (now - entry.last >= action.timeout &&
                         (!last || (action.repeat && now - *last >= action.timeout))) {
                         last = now;
-                        pending.push_back({action.callback, id, entry.generation});
+                        pending.push_back({action.callback, id, entry.generation,
+                                           now - entry.last, action.timeout});
                     }
                 }
             }
@@ -63,6 +70,10 @@ public:
                 if (it == motors_.end() || it->second.state != State::Active ||
                     it->second.generation != action.generation) continue;
             }
+            LOG_DEBUG("Watchdog motor {}: timeout {} ms / current {:.3f} ms / difference {:.3f} ms",
+                      action.id, action.timeout.count(),
+                      std::chrono::duration<double, std::milli>(action.elapsed).count(),
+                      std::chrono::duration<double, std::milli>(action.elapsed - action.timeout).count());
             action.callback(action.id);
         }
     }
