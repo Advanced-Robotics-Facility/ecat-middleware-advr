@@ -25,9 +25,9 @@ int main(int argc, char** argv)
 
     LOG_INFO("Ecat discovery finished");
     for(auto [id, metadata] : ecat_map) {
-        LOG_INFO("Discovered PDO ID: {} Name: {} Type: {} Channel: {} Device: {}", 
+        LOG_INFO("Discovered PDO ID: {} Name: {} Type: {} Channel: {}", 
             id, metadata.name, static_cast<int>(metadata.type), 
-            static_cast<int>(metadata.channel), static_cast<int>(metadata.device));
+            static_cast<int>(metadata.channel));
     }
 
     return 0;
