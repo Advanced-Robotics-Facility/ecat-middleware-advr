@@ -13,7 +13,7 @@ bool DDSAdapterSubscribers::init(const advrf::middleware::config::ConfigTopics& 
     {
 
     reader_policy_ = dds_config.command;
-     register_subscriber<
+    const bool ok = register_subscriber<
             advrf_ros2_interfaces::msg::dds_::MotorTxPdo_,
             advrf_ros2_interfaces::msg::dds_::MotorTxPdo_PubSubType
         >(
@@ -40,7 +40,7 @@ bool DDSAdapterSubscribers::init(const advrf::middleware::config::ConfigTopics& 
         });
 
         init_ros_graph_bridge(robot_config, participant, dds_config.declare_to_ros);
-        return true;
+        return ok;
     }
 
 

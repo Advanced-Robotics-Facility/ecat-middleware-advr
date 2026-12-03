@@ -1,4 +1,5 @@
 #include <advrf_middleware_core/utils/ecat_discover.hpp>
+#include <advrf_middleware_core/config/robot_config.hpp>
 #include <advrf_middleware_core/plugin/plugin_exec.hpp>
 
 #include "advrf_zmq_plugin/service/zmq_service.hpp"
@@ -44,27 +45,35 @@ int main(int argc, char** argv)
 
         auto service = std::make_shared<ZmqService>(context,"tcp://*:5555");
         if (watchdog) service->set_control_watchdog(watchdog);
-        
-        watchdog->register_action(std::chrono::milliseconds(10),
-            [](uint32_t id) { LOG_WARN("Watchdog motor {}: command timeout", id); }, true);
 
-        // action: one motor delay: stop the motor only
-        // watchdog->register_action(std::chrono::milliseconds(100),
-        //     [weak_service = std::weak_ptr<ZmqService>(service)](uint32_t id) {
-        //         if (auto service = weak_service.lock()) service->fault_and_stop_motor(id);
-        //     });
 
-        // action: one motor delay: stop all
         advrf::middleware::ecat::EcatDiscover discover;
         if (!discover.start(SHM_NRT_RX_PDO)) {
             LOG_ERROR("Failed to connect to EtherCAT PDO shared memory.");
             return 1;
         }
-        const auto ecat_map = discover.scan(std::chrono::milliseconds(100));
+        auto ecat_map = discover.scan(std::chrono::milliseconds(100));
+        if (const auto* ec_cfg = std::getenv("EC_CFG"); ec_cfg && *ec_cfg) {
+            RobotConfig robot;
+            merge_robot_id_map(robot, ConfigFile::load(robot_id_map_path()).root);
+            advrf::middleware::ecat::apply_configured_names(ecat_map, robot.map_ecat_id);
+        }
+
+        // 10ms -> warning delay
+        watchdog->register_action(std::chrono::milliseconds(10),
+            [ecat_map](uint32_t id) {
+                const auto it = ecat_map.find(id);
+                if (it != ecat_map.end() && !it->second.name.empty()) {
+                    LOG_WARN("Watchdog motor {} ({}): command timeout", id, it->second.name);
+                } else {
+                    LOG_WARN("Watchdog motor {} (name unknown): command timeout", id);
+                }
+            }, true);
         
+        // 100ms -> fault delay
         watchdog->register_action(
             std::chrono::milliseconds(100),
-            [&ecat_map, weak_service = std::weak_ptr<ZmqService>(service)](uint32_t id) {
+            [ecat_map, weak_service = std::weak_ptr<ZmqService>(service)](uint32_t id) {
                 auto service = weak_service.lock();
                 if (!service) return;
 
@@ -83,7 +92,7 @@ int main(int argc, char** argv)
             });
 
         advrf::middleware::plugin::PluginExec exec;
-        exec.register_timer("watchdog", watchdog->check_period(), [watchdog] { watchdog->check(); });
+        exec.register_timer("zmq_watchdog", watchdog->check_period(), [watchdog] { watchdog->check(); });
         exec.register_adapter(advrf::middleware::plugin::Process{
             "zmq_adapter_publisher", publisher_mng, std::chrono::microseconds{3000}});
 

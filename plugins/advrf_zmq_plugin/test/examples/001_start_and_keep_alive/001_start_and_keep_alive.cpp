@@ -60,7 +60,6 @@ std::vector<bool> detect_motor_types(zmq::context_t& context,
             continue;
         }
 
-        // Subscriptions match prefixes, so check the full topic as well.
         const auto topic_text = topic.to_string();
         const auto it = std::find_if(ids.begin(), ids.end(), [&](int32_t id) {
             return topic_text == std::to_string(id);
@@ -74,7 +73,6 @@ std::vector<bool> detect_motor_types(zmq::context_t& context,
             continue;
         }
 
-        // Each protobuf payload starts with its four-byte little-endian size.
         const auto* bytes = static_cast<const unsigned char*>(frame.data());
         const uint32_t size = uint32_t(bytes[0]) |
                               (uint32_t(bytes[1]) << 8) |
@@ -207,12 +205,12 @@ int main(int argc, char** argv)
     std::string tx_endpoint = "tcp://127.0.0.1:9002";
     std::string service_endpoint = "tcp://127.0.0.1:5555";
     std::string rx_endpoint = "tcp://127.0.0.1:9001";
-    std::string motor_type = "auto";
+    int32_t frequency_hz = 200;
     int legacy_endpoint = 0;
 
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg(argv[i]);
-        if (arg == "--tx" || arg == "--rx" || arg == "--service" || arg == "--type") {
+        if (arg == "--tx" || arg == "--rx" || arg == "--service" || arg == "--frequency") {
             if (++i == argc) {
                 std::cerr << "Missing value for " << arg << '\n';
                 return 1;
@@ -220,12 +218,13 @@ int main(int argc, char** argv)
             if (arg == "--tx") tx_endpoint = argv[i];
             else if (arg == "--rx") rx_endpoint = argv[i];
             else if (arg == "--service") service_endpoint = argv[i];
-            else motor_type = argv[i];
+            else if (!parse_id(argv[i], frequency_hz) || frequency_hz > 1000000) {
+                std::cerr << "Frequency must be an integer between 1 and 1000000 Hz\n";
+                return 1;
+            }
         } else if (arg.find("://") != std::string_view::npos && legacy_endpoint < 2) {
             if (legacy_endpoint++ == 0) tx_endpoint = arg;
             else service_endpoint = arg;
-        } else if (legacy_endpoint == 2 && (arg == "cia402" || arg == "xt")) {
-            motor_type = arg;
         } else {
             int32_t id = 0;
             if (!parse_id(argv[i], id) || std::find(ids.begin(), ids.end(), id) != ids.end()) {
@@ -235,9 +234,9 @@ int main(int argc, char** argv)
             ids.push_back(id);
         }
     }
-    if (ids.empty() || (motor_type != "auto" && motor_type != "cia402" && motor_type != "xt")) {
+    if (ids.empty()) {
         std::cerr << "Usage: " << argv[0]
-                  << " <motor_id> [motor_id ...] [--rx endpoint] [--tx endpoint] [--service endpoint] [--type auto|cia402|xt]\n";
+                  << " <motor_id> [motor_id ...] [--rx endpoint] [--tx endpoint] [--service endpoint] [--frequency Hz]\n";
         return 1;
     }
 
@@ -246,9 +245,7 @@ int main(int argc, char** argv)
 
     try {
         zmq::context_t context(1);
-        const auto motor_types = motor_type == "auto"
-            ? detect_motor_types(context, ids, rx_endpoint)
-            : std::vector<bool>(ids.size(), motor_type == "xt");
+        const auto motor_types = detect_motor_types(context, ids, rx_endpoint);
         for (const auto id : ids) {
             if (!running) return 0;
             start_motor(context, id, service_endpoint.c_str());
@@ -259,8 +256,10 @@ int main(int argc, char** argv)
         socket.set(zmq::sockopt::sndtimeo, 100);
         socket.connect(tx_endpoint);
 
-        std::cout << "Sending zero commands at 200 Hz for " << ids.size()
+        std::cout << "Sending zero commands at " << frequency_hz << " Hz for " << ids.size()
                   << " motor(s). Ctrl+C to stop.\n";
+        const auto period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+            std::chrono::duration<double>(1.0 / frequency_hz));
         auto next = std::chrono::steady_clock::now();
         while (running) {
             for (std::size_t i = 0; i < ids.size(); ++i) {
@@ -271,7 +270,7 @@ int main(int argc, char** argv)
                     throw std::runtime_error("Could not send motor command");
                 }
             }
-            next += std::chrono::milliseconds(5);
+            next += period;
             std::this_thread::sleep_until(next);
         }
     } catch (const std::exception& error) {

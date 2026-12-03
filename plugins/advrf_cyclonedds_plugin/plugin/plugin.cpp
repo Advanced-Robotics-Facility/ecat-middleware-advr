@@ -47,9 +47,10 @@ int main(int argc, char** argv)
 
         // discover ecat devices
         const auto& discovery = config.common.discovery;
-        const auto ecat_map = discovery.mode == CommonConfig::DiscoveryConfig::Mode::Scan
+        auto ecat_map = discovery.mode == CommonConfig::DiscoveryConfig::Mode::Scan
             ? discover.scan(std::chrono::milliseconds(discovery.scan_duration_ms))
             : discover.discover(extract_pdo_ids(robot));
+        advrf::middleware::ecat::apply_configured_names(ecat_map, robot.map_ecat_id);
         for (const auto& [id, metadata] : ecat_map)
         {
             LOG_INFO("Discovered EtherCAT device: ID={}, name={}, type={}, channel={}",
@@ -87,9 +88,16 @@ int main(int argc, char** argv)
         // watchdog->validate_connections(*subscribers, *service);
         
         watchdog->register_action(std::chrono::milliseconds(10),
-            [](uint32_t id) { LOG_WARN("Watchdog motor {}: command timeout", id); }, true);
+            [ecat_map](uint32_t id) {
+                const auto it = ecat_map.find(id);
+                if (it != ecat_map.end() && !it->second.name.empty()) {
+                    LOG_WARN("Watchdog motor {} ({}): command timeout", id, it->second.name);
+                } else {
+                    LOG_WARN("Watchdog motor {} (name unknown): command timeout", id);
+                }
+            }, true);
         
-            watchdog->register_action(std::chrono::milliseconds(100),
+        watchdog->register_action(std::chrono::milliseconds(100),
             [ecat_map, weak_service = std::weak_ptr<DDSAdapterService>(service)](uint32_t id) {
                 auto service = weak_service.lock();
                 if (!service) return;
@@ -108,11 +116,11 @@ int main(int argc, char** argv)
             });
 
         advrf::middleware::plugin::PluginExec exec;
-        exec.register_timer("watchdog", watchdog->check_period(), [watchdog] { watchdog->check(); });
+        exec.register_timer("cyclonedds_watchdog", watchdog->check_period(), [watchdog] { watchdog->check(); });
         exec.register_adapter(
-            {"dds_adapter_publishers", publishers, period_from_rate(runtime.rate_publishers)});
+            {"cyclonedds_adapter_publishers", publishers, period_from_rate(runtime.rate_publishers)});
         exec.register_adapter(
-            {"dds_adapter_subscribers", subscribers, period_from_rate(runtime.rate_subscribers)});
+            {"cyclonedds_adapter_subscribers", subscribers, period_from_rate(runtime.rate_subscribers)});
         exec.register_adapter({"dds_adapter_service", service,  period_from_rate(runtime.rate_service)});
             
         LOG_INFO("Configuration: {}; DDS domain: {}; publishers: {} Hz; subscribers: {} Hz; "

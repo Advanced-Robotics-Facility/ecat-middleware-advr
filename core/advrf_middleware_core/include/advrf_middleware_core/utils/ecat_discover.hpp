@@ -3,6 +3,8 @@
 #include <chrono>
 #include <thread>
 #include <stdexcept>
+#include <string>
+#include <unordered_map>
 #include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
 #include <shm_types.hpp>
 #include <shm_utils.hpp>
@@ -16,10 +18,10 @@ namespace advrf::middleware::ecat {
  * @brief Metadata describing an EtherCAT device discovered from a received PDO.
  */
 struct EcatMetadata {
-  advrf::middleware::pdo::EcatId ecat_id;              ///< Numeric EtherCAT device ID.
-  std::string name;                       ///< PDO identifier, or generated type and ID for scans.
-  iit::advrf::Ec_slave_pdo::Type type;    ///< Protobuf PDO type.
-  advrf::middleware::shm::ChannelRx channel;                      ///< Middleware receive channel.
+  advrf::middleware::pdo::EcatId ecat_id;            
+  std::string name;                       
+  iit::advrf::Ec_slave_pdo::Type type;    
+  advrf::middleware::shm::ChannelRx channel;                     
 };
 
 /**
@@ -145,10 +147,7 @@ private:
                                       " for EtherCAT ID " + std::to_string(id));
 
         std::string name;
-        if (ecat_ids) {
-          name = received.header().has_str_id() && !received.header().str_id().empty()
-              ? received.header().str_id() : "ecat_" + std::to_string(id);
-        } else {
+        {
           const char* prefix = nullptr;
           switch (channel) {
             case shm::ChannelRx::Motor: prefix = "motor"; break;
@@ -173,6 +172,14 @@ private:
   }
 
 };
+
+inline void apply_configured_names(EcatDiscover::EcatMap& ecat_map,
+    const std::unordered_map<advrf::middleware::pdo::EcatId, std::string>& names) {
+    for (auto& [id, metadata] : ecat_map) {
+        const auto it = names.find(id);
+        if (it != names.end() && !it->second.empty()) metadata.name = it->second;
+    }
+}
 
 /**
  * @brief Return the discovered PDO type for an EtherCAT ID.

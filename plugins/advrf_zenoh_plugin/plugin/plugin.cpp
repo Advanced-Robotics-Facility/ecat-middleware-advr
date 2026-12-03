@@ -76,7 +76,8 @@ int main(int argc, char** argv) {
             LOG_ERROR("Failed to connect to EtherCAT PDO shared memory.");
             return 1;
         }
-        const auto ecat_map = discover.discover(extract_pdo_ids(robot));
+        auto ecat_map = discover.discover(extract_pdo_ids(robot));
+        advrf::middleware::ecat::apply_configured_names(ecat_map, robot.map_ecat_id);
         auto session = zenoh::Session::open(std::move(session_config));
         auto publishers = std::make_shared<advrf::zenoh_plugin::ZenohAdapterPublishers>();
         if (!publishers->init(topics, robot, ecat_map, session, config.transport.wire_format))

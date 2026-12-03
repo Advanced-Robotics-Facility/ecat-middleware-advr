@@ -93,18 +93,19 @@ protected:
         advrf::middleware::shm::ChannelTx channel,
         std::function<iit::advrf::Ec_slave_pdo(const Msg&)> converter) 
     {
-        auto subscriber = std::make_shared<DDSSubscriber<Msg ,MsgPubSubType>>();
+        auto subscriber = std::make_shared<DDSPdoSubscriber<Msg, MsgPubSubType>>();
         if (!subscriber->init_dds(topic_name, participant, reader_policy_)) {
             LOG_ERROR("Failed to initialize DDS subscriber for topic: {}", topic_name);
             return false;
         }
 
         subscriber->set_callback(
-            [this, channel, converter](const Msg& msg) {
-                this->push(channel, std::move(converter(msg)));
+            [this, channel, converter = std::move(converter)](const Msg& msg) {
+                this->push(channel, converter(msg));
             }
         );
-        subscribers_.push_back(subscriber);
+        ros_connectables_.emplace_back(*subscriber);
+        subscribers_.emplace_back(std::move(subscriber));
         return true;
     }
 
