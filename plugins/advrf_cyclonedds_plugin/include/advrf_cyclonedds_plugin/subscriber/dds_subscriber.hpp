@@ -21,6 +21,7 @@ public:
 
     /// Read and process all currently available DDS samples.
     virtual void spin_once() = 0;
+    virtual void attach_waitset(dds::core::cond::WaitSet& waitset) = 0;
 };
 
 /**
@@ -112,6 +113,12 @@ public:
                 callback_(sample.data());
             }
         }
+    }
+
+    void attach_waitset(dds::core::cond::WaitSet& waitset) override {
+        dds::core::cond::StatusCondition condition(reader_);
+        condition.enabled_statuses(dds::core::status::StatusMask::data_available());
+        waitset.attach_condition(condition);
     }
 
     /// Return the underlying DDS reader for graph-bridge registration.

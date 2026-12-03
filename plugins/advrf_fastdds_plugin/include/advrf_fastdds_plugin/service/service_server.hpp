@@ -5,6 +5,8 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <stdexcept>
+#include <fastdds/dds/core/condition/WaitSet.hpp>
 #include <fastdds/dds/domain/DomainParticipant.hpp>
 #include <fastdds/dds/publisher/DataWriter.hpp>
 #include <fastdds/dds/publisher/Publisher.hpp>
@@ -66,6 +68,7 @@ public:
     }
 
     ~ServiceServer() {
+        if (waitset_attached_) waitset_.detach_condition(reader_->get_statuscondition());
         if (reader_ && subscriber_) 
             subscriber_->delete_datareader(reader_);
 
@@ -85,6 +88,19 @@ public:
             participant_->delete_topic(reply_topic_);
     }
 
+    void set_event_driven(bool enabled) {
+        if (enabled && !waitset_attached_) {
+            if (!reader_) throw std::runtime_error("DDS service reader unavailable");
+            auto& condition = reader_->get_statuscondition();
+            if (condition.set_enabled_statuses(eprosima::fastdds::dds::StatusMask::data_available()) !=
+                    eprosima::fastdds::dds::RETCODE_OK ||
+                waitset_.attach_condition(condition) != eprosima::fastdds::dds::RETCODE_OK)
+                throw std::runtime_error("Failed to attach DDS service reader to waitset");
+            waitset_attached_ = true;
+        }
+        event_driven_ = enabled;
+    }
+
     void set_callback(Callback callback)
     {
         callback_ = std::move(callback);
@@ -93,6 +109,14 @@ public:
     void spin_once()
     {
         if (reader_ == nullptr) return;
+
+        if (event_driven_) {
+            eprosima::fastdds::dds::ConditionSeq conditions;
+            const auto result = waitset_.wait(conditions, eprosima::fastdds::dds::Duration_t(0, 100000000));
+            if (result == eprosima::fastdds::dds::RETCODE_TIMEOUT) return;
+            if (result != eprosima::fastdds::dds::RETCODE_OK)
+                throw std::runtime_error("DDS service waitset failed");
+        }
 
         Request request{};
         eprosima::fastdds::dds::SampleInfo info;
@@ -132,6 +156,9 @@ private:
 
     eprosima::fastdds::dds::DataReader* reader_ = nullptr;
     eprosima::fastdds::dds::DataWriter* writer_ = nullptr;
+    eprosima::fastdds::dds::WaitSet waitset_;
+    bool waitset_attached_{false};
+    bool event_driven_{false};
 };
 
 template<typename Request, typename RequestPubSubType,

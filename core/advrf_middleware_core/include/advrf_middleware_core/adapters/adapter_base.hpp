@@ -2,12 +2,16 @@
 
 namespace advrf::middleware::adapters {
 
+enum class ExecutionMode { Periodic, EventDriven };
+
 /**
  * @brief Common lifecycle interface for middleware adapters.
  */
 class AdapterBase {
     public:
         virtual ~AdapterBase() = default;
+
+        virtual bool configure_execution(ExecutionMode mode) { return mode == ExecutionMode::Periodic; }
 
         /// Connect and initialize the adapter.
         virtual bool start() = 0;

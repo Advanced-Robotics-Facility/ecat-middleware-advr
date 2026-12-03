@@ -28,6 +28,16 @@ runtime: {publishers_hz: 500, subscribers_hz: 200, service_hz: 20}
         require(cfg.runtime.rate_publishers == 1000 && cfg.runtime.rate_subscribers == 250 && cfg.runtime.rate_service == 20,
                 "only explicitly provided CLI overrides apply");
         require(period_from_rate(1000).count() == 1000, "rate conversion");
+        require(period_from_rate(0).count() == 0, "event-driven period");
+        RuntimeConfig defaults{1000, 0, 0};
+        const auto event_defaults = parse_runtime_config(YAML::Load("{}"), defaults);
+        require(event_defaults.rate_subscribers == 0 && event_defaults.rate_service == 0, "runtime defaults");
+        const auto configured_rates = parse_runtime_config(YAML::Load("runtime: {subscribers_hz: 123, service_hz: 7}"), defaults);
+        require(configured_rates.rate_subscribers == 123 && configured_rates.rate_service == 7, "runtime YAML overrides defaults");
+        validate(RuntimeConfig{1000, 0, 10});
+        validate(RuntimeConfig{1000, 0, 0});
+        expect_error([] { validate(RuntimeConfig{1000, 1000001, 10}); }, "runtime.subscribers_hz");
+        expect_error([] { validate(RuntimeConfig{1000, 100, 1000001}); }, "runtime.service_hz");
         require(ConfigTopics({"", "kyon"}).rx.motor() == "rt/kyon/rx/motors", "empty namespace topic");
         expect_error([] { parse_runtime_config(YAML::Load("runtime: {publisher_hz: 500}")); }, "runtime.publisher_hz");
         expect_error([&] { cli.consume("--rate-publishers", "-1"); }, "--rate-publishers");
@@ -42,6 +52,9 @@ runtime: {publishers_hz: 500, subscribers_hz: 200, service_hz: 20}
         expect_error([] { parse_robot_config(YAML::Load("robot: {name: '', joint_map: {}}")); }, "robot.name");
         expect_error([] { parse_robot_config(YAML::Load("robot: {name: kyon}")); }, "robot.joint_map");
         expect_error([] { parse_runtime_config(YAML::Load("runtime: [10, 20]")); }, "runtime");
+        require(parse_discovery_config(YAML::Load("discovery: {mode: scan, scan_duration_ms: 500}")).scan_duration_ms == 500,
+                "scan duration");
+        expect_error([] { parse_discovery_config(YAML::Load("discovery: {mode: configured}")); }, "discovery.mode");
         expect_error([] { parse_runtime_config(YAML::Load("runtime: {publishers_hz: nope}")); }, "runtime.publishers_hz");
         require(!load_robot_config("/nonexistent/advrf/map.yaml", "/nonexistent/advrf/config.yaml"), "failed legacy load must return nullopt");
         const ConfigFile file{root, "/tmp/robot/middleware/config.yaml"};
@@ -104,6 +117,10 @@ runtime: {publishers_hz: 500, subscribers_hz: 200, service_hz: 20}
         expect_error([&] { parse_common_config({root, dir / "middleware/config.yaml"}); }, "robot_id_map.yaml");
         std::ofstream(ec_cfg) << "robot: {}\n";
         expect_error([&] { parse_common_config({root, dir / "middleware/config.yaml"}); }, "robot.robot_id_map_path");
+        const auto optional_map = parse_common_config({no_map, dir / "middleware/config.yaml"}, {}, false);
+        require(optional_map.robot.map_ecat_id.empty(), "scan permits missing robot_id_map_path");
+        const auto inline_map = parse_common_config({root, dir / "middleware/config.yaml"}, {}, false);
+        require(inline_map.robot.map_ecat_id.at(1) == "lf_haa_joint", "scan uses inline names without external map");
         unsetenv("EC_CFG");
         const auto path = dir / "config.yaml";
         std::ofstream(path) << "version: 1\nrobot: {name: kyon, namespace: advrf, joint_map: {1: knee}}\n";

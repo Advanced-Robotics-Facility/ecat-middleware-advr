@@ -76,10 +76,13 @@ struct DdsPluginConfig {
     DdsConfig dds;
 };
 inline DdsPluginConfig parse_dds_plugin_config(const advrf::middleware::config::ConfigFile& file) {
-    return {advrf::middleware::config::parse_common_config(file), parse_dds_config(file.root)};
+    advrf::middleware::config::RuntimeConfig runtime_defaults;
+    runtime_defaults.rate_subscribers = 0;
+    runtime_defaults.rate_service = 0;
+    return {advrf::middleware::config::parse_common_config(file, runtime_defaults, false), parse_dds_config(file.root)};
 }
 inline void validate(const DdsPluginConfig& cfg) {
-    advrf::middleware::config::validate(cfg.common);
+    advrf::middleware::config::validate(cfg.common, false);
     validate(cfg.dds);
 }
 

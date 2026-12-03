@@ -45,6 +45,7 @@ public:
               const advrf::dds_common::DdsConfig& dds_config = {});
 
     void spin_once() override;
+    bool configure_execution(advrf::middleware::adapters::ExecutionMode mode) override;
 
 
 protected:
@@ -118,6 +119,9 @@ protected:
 private:
     advrf::dds_common::ReaderPolicy reader_policy_;
     std::vector<std::shared_ptr<DDSSubscriberBase>> subscribers_;
+    eprosima::fastdds::dds::WaitSet waitset_;
+    bool event_driven_ = false;
+    bool waitset_attached_ = false;
     std::unique_ptr<FastRosGraphBridge> ros_graph_bridge_;
     std::vector<std::reference_wrapper<IConnectRosGraphBridge>> ros_connectables_;
 };

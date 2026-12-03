@@ -20,12 +20,10 @@ int main(int argc, char** argv)
     try
     {
         // plugin config
-        DiscoveryOptions discovery_options;
-        const auto options = parse_common_options(argc, argv, discovery_options);
+        const auto options = parse_common_options(argc, argv);
         if (options.help)
         {
-            std::cout << "Usage: fastdds_plugin [OPTIONS]\n" << common_options_help()
-                      << "  --discover <MODE>        configured or scan\n";
+            std::cout << "Usage: fastdds_plugin [OPTIONS]\n" << common_options_help();
             return 0;
         }
         const auto path = options.config_path.empty()
@@ -34,9 +32,8 @@ int main(int argc, char** argv)
 
         auto config = advrf::fastdds_plugin::parse_plugin_config(file);
         options.runtime.apply(config.common.runtime);
-        discovery_options.apply(config.common.discovery);
         advrf::fastdds_plugin::validate(config);
-        const auto& robot = config.common.robot;
+        auto robot = config.common.robot;
         const auto& runtime = config.common.runtime;
 
         ConfigTopics topics({robot.ns, robot.robot_name});
@@ -46,11 +43,11 @@ int main(int argc, char** argv)
             LOG_ERROR("Failed to connect to EtherCAT PDO shared memory.");
             return 1;
         }
+
         // discover ecat devices
-        const auto& discovery = config.common.discovery;
-        auto ecat_map = discovery.mode == CommonConfig::DiscoveryConfig::Mode::Scan
-            ? discover.scan(std::chrono::milliseconds(discovery.scan_duration_ms))
-            : discover.discover(extract_pdo_ids(robot));
+        auto ecat_map = discover.scan(std::chrono::milliseconds(config.common.discovery.scan_duration_ms));
+        if (ecat_map.empty())
+            throw std::runtime_error("No EtherCAT devices observed during scan");
         advrf::middleware::ecat::apply_configured_names(ecat_map, robot.map_ecat_id);
         for (const auto& [id, metadata] : ecat_map)
         {
@@ -60,9 +57,12 @@ int main(int argc, char** argv)
         for (const auto id : extract_pdo_ids(robot))
         {
             if (ecat_map.find(id) == ecat_map.end())
-                throw std::runtime_error("EtherCAT ID " + std::to_string(id) + " not observed during discovery");
+                LOG_WARN("Configured EtherCAT ID {} was not observed during scan", id);
         }
-
+        robot.map_ecat_id.clear();
+        for (const auto& [id, metadata] : ecat_map)
+            robot.map_ecat_id.emplace(id, metadata.name);
+        
         // Participant owners precede adapters so DDS entities are destroyed first.
         auto make_participant = [&]() {
             auto* participant = eprosima::fastdds::dds::DomainParticipantFactory::get_instance()
@@ -105,10 +105,8 @@ int main(int argc, char** argv)
 
         advrf::middleware::plugin::PluginExec exec;
         exec.register_timer("fastdds_watch", command_watchdog->check_period(), [command_watchdog] { command_watchdog->check(); });
-        exec.register_adapter(
-            {"fastdds_pub", publishers, period_from_rate(runtime.rate_publishers)});
-        exec.register_adapter(
-            {"fastdds_sub", subscribers, period_from_rate(runtime.rate_subscribers)});
+        exec.register_adapter({"fastdds_pub", publishers, period_from_rate(runtime.rate_publishers)});
+        exec.register_adapter({"fastdds_sub", subscribers, period_from_rate(runtime.rate_subscribers)});
         exec.register_adapter({"fastdds_service", service, period_from_rate(runtime.rate_service)});
 
         LOG_INFO("Configuration: {}; DDS domain: {}; publishers: {} Hz; subscribers: {} Hz; "

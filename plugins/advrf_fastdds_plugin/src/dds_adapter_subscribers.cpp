@@ -62,7 +62,24 @@ void DDSAdapterSubscribers::init_ros_graph_bridge(
   }
 }
 
+bool DDSAdapterSubscribers::configure_execution(advrf::middleware::adapters::ExecutionMode mode) {
+  const bool enabled = mode == advrf::middleware::adapters::ExecutionMode::EventDriven;
+  if (enabled && !waitset_attached_) {
+    for (const auto& subscriber : subscribers_) subscriber->attach_waitset(waitset_);
+    waitset_attached_ = true;
+  }
+  event_driven_ = enabled;
+  return true;
+}
+
 void DDSAdapterSubscribers::spin_once() {
+  if (event_driven_) {
+    eprosima::fastdds::dds::ConditionSeq conditions;
+    const auto result = waitset_.wait(conditions, eprosima::fastdds::dds::Duration_t(0, 100000000));
+    if (result == eprosima::fastdds::dds::RETCODE_TIMEOUT) return;
+    if (result != eprosima::fastdds::dds::RETCODE_OK)
+      throw std::runtime_error("DDS waitset failed");
+  }
   for (const auto &subscriber : subscribers_) {
     subscriber->spin_once();
   }

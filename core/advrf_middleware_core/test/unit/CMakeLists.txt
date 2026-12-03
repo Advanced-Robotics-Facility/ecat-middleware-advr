@@ -31,3 +31,5 @@ plugin_test(004_subscriber_watchdog 004_subscriber_watchdog/004_subscriber_watch
 plugin_test(005_watchdog_warnings 005_watchdog_warnings/005_watchdog_warnings.cpp)
 
 plugin_test(006_watchdog_actions 006_watchdog_actions/006_watchdog_actions.cpp)
+
+plugin_test(007_execution_mode 007_execution_mode/007_execution_mode.cpp)

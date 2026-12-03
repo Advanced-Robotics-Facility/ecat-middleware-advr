@@ -18,12 +18,10 @@ int main(int argc, char** argv)
     try
     {
         // plugin config
-        DiscoveryOptions discovery_options;
-        const auto options = parse_common_options(argc, argv, discovery_options);
+        const auto options = parse_common_options(argc, argv);
         if (options.help)
         {
-            std::cout << "Usage: cyclonedds_plugin [OPTIONS]\n" << common_options_help()
-                      << "  --discover <MODE>        configured or scan\n";
+            std::cout << "Usage: cyclonedds_plugin [OPTIONS]\n" << common_options_help();
             return 0; 
         }
 
@@ -32,10 +30,9 @@ int main(int argc, char** argv)
         
         auto config = advrf::cyclonedds_plugin::parse_plugin_config(file);
         options.runtime.apply(config.common.runtime);
-        discovery_options.apply(config.common.discovery);
         
         advrf::cyclonedds_plugin::validate(config);
-        const auto& robot = config.common.robot;
+        auto robot = config.common.robot;
         const auto& runtime = config.common.runtime;
 
         ConfigTopics topics({robot.ns, robot.robot_name});
@@ -47,10 +44,9 @@ int main(int argc, char** argv)
         }
 
         // discover ecat devices
-        const auto& discovery = config.common.discovery;
-        auto ecat_map = discovery.mode == CommonConfig::DiscoveryConfig::Mode::Scan
-            ? discover.scan(std::chrono::milliseconds(discovery.scan_duration_ms))
-            : discover.discover(extract_pdo_ids(robot));
+        auto ecat_map = discover.scan(std::chrono::milliseconds(config.common.discovery.scan_duration_ms));
+        if (ecat_map.empty())
+            throw std::runtime_error("No EtherCAT devices observed during scan");
         advrf::middleware::ecat::apply_configured_names(ecat_map, robot.map_ecat_id);
         for (const auto& [id, metadata] : ecat_map)
         {
@@ -60,8 +56,11 @@ int main(int argc, char** argv)
         for (const auto id : extract_pdo_ids(robot))
         {
             if (ecat_map.find(id) == ecat_map.end())
-                throw std::runtime_error("EtherCAT ID " + std::to_string(id) + " not observed during discovery");
+                LOG_WARN("Configured EtherCAT ID {} was not observed during scan", id);
         }
+        robot.map_ecat_id.clear();
+        for (const auto& [id, metadata] : ecat_map)
+            robot.map_ecat_id.emplace(id, metadata.name);
 
         dds::domain::DomainParticipant participant_pub(config.dds.domain_id);
         dds::domain::DomainParticipant participant_sub(config.dds.domain_id);

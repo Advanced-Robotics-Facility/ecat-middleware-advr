@@ -69,6 +69,10 @@ public:
     
     /// Process pending DDS service requests.
     void spin_once() override { server_.spin_once(); }
+    bool configure_execution(advrf::middleware::adapters::ExecutionMode mode) override {
+        server_.set_event_driven(mode == advrf::middleware::adapters::ExecutionMode::EventDriven);
+        return true;
+    }
 
 private:
     DDSAdapterBridgeService<RequestDDS, ResponseDDS> server_;

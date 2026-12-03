@@ -33,6 +33,10 @@ inline PluginConfig parse_plugin_config(const advrf::middleware::config::ConfigF
 }
 inline void validate(const PluginConfig& cfg) {
     advrf::middleware::config::validate(cfg.common);
+    if (cfg.common.runtime.rate_subscribers == 0)
+        throw advrf::middleware::config::ConfigError("runtime.subscribers_hz: Zenoh requires a positive rate");
+    if (cfg.common.runtime.rate_service == 0)
+        throw advrf::middleware::config::ConfigError("runtime.service_hz: Zenoh requires a positive rate");
 #ifndef ZENOH_ROS2_SUPPORT
     if (cfg.transport.wire_format == WireFormat::Ros2Cdr)
         throw advrf::middleware::config::ConfigError("zenoh.wire_format: ros2cdr requires ZENOH_ROS2_SUPPORT=ON");

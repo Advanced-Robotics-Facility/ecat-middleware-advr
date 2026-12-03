@@ -64,6 +64,16 @@ public:
         c_writer_ = writer_.delegate().get()->get_ddsc_entity();
     }
 
+    void set_event_driven(bool enabled) {
+        if (enabled && !waitset_attached_) {
+            dds::core::cond::StatusCondition condition(reader_);
+            condition.enabled_statuses(dds::core::status::StatusMask::data_available());
+            waitset_.attach_condition(condition);
+            waitset_attached_ = true;
+        }
+        event_driven_ = enabled;
+    }
+
     /// Set the handler invoked for each valid request.
     void set_callback(Callback callback)
     {
@@ -73,19 +83,18 @@ public:
     /// Process currently available requests.
     void spin_once()
     {
-        Request request{};
-        void* samples[1] = { &request };
-        dds_sample_info_t infos[1];
+        if (event_driven_) {
+            try { waitset_.wait(dds::core::Duration::from_millisecs(100)); }
+            catch (const dds::core::TimeoutError&) { return; }
+        }
+        for (;;) {
+            Request request{};
+            void* samples[1] = { &request };
+            dds_sample_info_t infos[1];
 
-        const int n = dds_take(c_reader_, samples, infos, 1, 1);
-
-        for (int i = 0; i < n; ++i)
-        {
-            if (!infos[i].valid_data)
-                continue;
-
-            if (!callback_)
-                continue;
+            const int n = dds_take(c_reader_, samples, infos, 1, 1);
+            if (n <= 0) break;
+            if (!infos[0].valid_data || !callback_) continue;
 
             Response response = callback_(request);
             dds_write(c_writer_, &response);
@@ -116,6 +125,9 @@ private:
 
     dds::sub::DataReader<Request> reader_;
     dds::pub::DataWriter<Response> writer_;
+    dds::core::cond::WaitSet waitset_;
+    bool waitset_attached_{false};
+    bool event_driven_{false};
 
     dds_entity_t c_reader_{};
     dds_entity_t c_writer_{};

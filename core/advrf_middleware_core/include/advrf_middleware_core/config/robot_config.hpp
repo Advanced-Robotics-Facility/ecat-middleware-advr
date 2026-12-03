@@ -52,30 +52,37 @@ inline void merge_robot_id_map(RobotConfig& cfg, const YAML::Node& root) {
     }
 }
 
-inline void validate(const RobotConfig& cfg) {
+inline void validate(const RobotConfig& cfg, bool require_ids = true) {
     if (cfg.robot_name.empty()) throw ConfigError("robot.name: must not be empty");
-    if (cfg.map_ecat_id.empty()) throw ConfigError("robot.joint_map: at least one device is required for discovery");
+    if (require_ids && cfg.map_ecat_id.empty()) throw ConfigError("robot.joint_map: at least one device is required for discovery");
     if (cfg.robot_name.find('/') != std::string::npos)
         throw ConfigError("robot.name: must be a single topic component");
 }
 
-inline RobotConfig parse_robot_config(const YAML::Node& root) {
+inline RobotConfig parse_robot_config(const YAML::Node& root, bool require_ids = true) {
     RobotConfig cfg;
     merge_robot_identity(cfg, root);
     merge_robot_id_map(cfg, root);
-    validate(cfg);
+    validate(cfg, require_ids);
     return cfg;
 }
 
 // EC_CFG selects the authoritative joint map; standalone YAML remains supported.
-inline RobotConfig parse_runtime_robot_config(const YAML::Node& root) {
+inline RobotConfig parse_runtime_robot_config(const YAML::Node& root, bool require_ids = true) {
     const auto* env = std::getenv("EC_CFG");
-    if (!env) return parse_robot_config(root);
+    if (!env) return parse_robot_config(root, require_ids);
     RobotConfig cfg;
     merge_robot_identity(cfg, root);
-    const auto file = ConfigFile::load(robot_id_map_path());
-    merge_robot_id_map(cfg, file.root);
-    validate(cfg);
+    robot_config_directory();
+    const auto ecat_file = ConfigFile::load(std::filesystem::canonical(env));
+    const auto robot_node = section(ecat_file.root, "robot");
+    if (require_ids || robot_node["robot_id_map_path"]) {
+        const auto file = ConfigFile::load(robot_id_map_path());
+        merge_robot_id_map(cfg, file.root);
+    } else {
+        merge_robot_id_map(cfg, root);
+    }
+    validate(cfg, require_ids);
     return cfg;
 }
 

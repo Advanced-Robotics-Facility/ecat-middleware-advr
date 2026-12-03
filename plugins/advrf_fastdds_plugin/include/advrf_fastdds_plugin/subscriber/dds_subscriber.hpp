@@ -3,6 +3,7 @@
 #include <string>
 #include <fastdds/dds/domain/DomainParticipant.hpp>
 #include <fastdds/dds/domain/DomainParticipantFactory.hpp>
+#include <fastdds/dds/core/condition/WaitSet.hpp>
 #include <fastdds/dds/subscriber/DataReader.hpp>
 #include <fastdds/dds/subscriber/DataReaderListener.hpp>
 #include <fastdds/dds/subscriber/Subscriber.hpp>
@@ -21,6 +22,7 @@ public:
     virtual ~DDSSubscriberBase() = default;
 
     virtual void spin_once() = 0;
+    virtual void attach_waitset(eprosima::fastdds::dds::WaitSet& waitset) = 0;
 };
 
 template <typename Msg, typename MsgPubSubType>
@@ -110,6 +112,14 @@ public:
                 callback_(sample);
             }
         }
+    }
+
+    void attach_waitset(eprosima::fastdds::dds::WaitSet& waitset) override {
+        auto& condition = reader_->get_statuscondition();
+        if (condition.set_enabled_statuses(eprosima::fastdds::dds::StatusMask::data_available()) !=
+                eprosima::fastdds::dds::RETCODE_OK ||
+            waitset.attach_condition(condition) != eprosima::fastdds::dds::RETCODE_OK)
+            throw std::runtime_error("Failed to attach DDS reader to waitset");
     }
 
     eprosima::fastdds::dds::DataReader* dds_reader()

@@ -11,7 +11,7 @@ inline PluginConfig parse_plugin_config(const advrf::middleware::config::ConfigF
     return {cfg.common, cfg.dds};
 }
 inline void validate(const PluginConfig& cfg) {
-    advrf::middleware::config::validate(cfg.common);
+    advrf::middleware::config::validate(cfg.common, false);
     advrf::dds_common::validate(cfg.dds);
 }
 } // namespace advrf::cyclonedds_plugin

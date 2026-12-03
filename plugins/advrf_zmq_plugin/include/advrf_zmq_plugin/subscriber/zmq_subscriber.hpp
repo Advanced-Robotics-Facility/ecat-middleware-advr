@@ -16,6 +16,10 @@ namespace advrf::zmq_plugin
 
 class ZmqSubscriber: public advrf::middleware::adapters::message::AdapterSubscribers{
 public:
+    bool configure_execution(advrf::middleware::adapters::ExecutionMode mode) override {
+        return mode == advrf::middleware::adapters::ExecutionMode::EventDriven;
+    }
+
     ZmqSubscriber(
         zmq::context_t& context,
         std::string endpoint)

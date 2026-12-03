@@ -30,3 +30,6 @@ target_link_libraries(004_config_qos PRIVATE advrf_cyclonedds_plugin)
 add_test(NAME 004_config_qos COMMAND $<TARGET_FILE:004_config_qos>)
 
 target_link_libraries(004_config_qos PRIVATE advrf_middleware_core_test_support)
+
+plugin_test(005_waitset 005_waitset/005_waitset.cpp)
+plugin_test(006_service_waitset 006_service_waitset/006_service_waitset.cpp)

@@ -19,6 +19,18 @@ dds:
 )");
         const auto cfg = parse_dds_plugin_config({root, "/tmp/config.yaml"});
         validate(cfg);
+        const auto scan_only_root = YAML::Load("robot: {name: scan_robot, namespace: advrf}");
+        const auto scan_only = parse_dds_plugin_config({scan_only_root, "/tmp/config.yaml"});
+        validate(scan_only);
+        require(scan_only.common.robot.map_ecat_id.empty(), "scan works without configured device names");
+        require(cfg.common.runtime.rate_subscribers == 0 && cfg.common.runtime.rate_service == 0,
+                "DDS runtime defaults are event-driven");
+        auto configured_root = YAML::Clone(root);
+        configured_root["runtime"]["subscribers_hz"] = 250;
+        configured_root["runtime"]["service_hz"] = 10;
+        const auto configured = parse_dds_plugin_config({configured_root, "/tmp/config.yaml"});
+        require(configured.common.runtime.rate_subscribers == 250 && configured.common.runtime.rate_service == 10,
+                "runtime YAML overrides DDS defaults");
         require(cfg.dds.domain_id == 42 && cfg.dds.declare_to_ros, "DDS settings");
         require(cfg.dds.state.reliability == Reliability::Reliable && cfg.dds.state.durability == Durability::TransientLocal && cfg.dds.state.history_depth == 8,
                 "state QoS");

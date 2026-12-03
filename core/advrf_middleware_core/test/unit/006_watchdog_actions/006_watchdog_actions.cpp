@@ -48,6 +48,11 @@ void run(int failure, bool include_motors, bool destroy_service = false) {
 }
 
 int main() {
+    Map names;
+    names.emplace(1, advrf::middleware::ecat::EcatMetadata{1, "motor_1", iit::advrf::Ec_slave_pdo::RX_CIA402, Channel::Motor});
+    names.emplace(2, advrf::middleware::ecat::EcatMetadata{2, "motor_2", iit::advrf::Ec_slave_pdo::RX_CIA402, Channel::Motor});
+    advrf::middleware::ecat::apply_configured_names(names, {{1, "shoulder"}, {3, "missing"}});
+    require(names.size() == 2 && names.at(1).name == "shoulder" && names.at(2).name == "motor_2");
     run(0, true);
     run(1, true);
     run(2, true);

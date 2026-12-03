@@ -81,6 +81,20 @@ public:
             return false;
         }
 
+        if (period_.count() < 0)
+        {
+            LOG_ERROR("Adapter '{}' has a negative period.", name_);
+            return false;
+        }
+        using advrf::middleware::adapters::ExecutionMode;
+        const auto mode = period_.count() == 0 ? ExecutionMode::EventDriven : ExecutionMode::Periodic;
+        if (!adapter_->configure_execution(mode))
+        {
+            LOG_ERROR("Adapter '{}' does not support {} mode.", name_,
+                      mode == ExecutionMode::EventDriven ? "event-driven" : "periodic");
+            return false;
+        }
+
         if (!adapter_->start())
         {
             LOG_ERROR("Adapter '{}' failed to start.", name_);

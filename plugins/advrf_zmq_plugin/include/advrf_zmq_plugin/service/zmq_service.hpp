@@ -10,6 +10,10 @@ namespace advrf::zmq_plugin
 class ZmqService
     : public advrf::middleware::adapters::service::AdapterServiceServer {
 public:
+    bool configure_execution(advrf::middleware::adapters::ExecutionMode mode) override {
+        return mode == advrf::middleware::adapters::ExecutionMode::EventDriven;
+    }
+
     ZmqService(
         zmq::context_t& context,
         std::string endpoint)

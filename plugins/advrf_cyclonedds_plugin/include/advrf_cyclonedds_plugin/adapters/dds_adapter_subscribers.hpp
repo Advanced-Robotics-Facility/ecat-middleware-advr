@@ -69,6 +69,7 @@ public:
 
     /// Process all available samples from registered DDS readers.
     void spin_once() override;
+    bool configure_execution(advrf::middleware::adapters::ExecutionMode mode) override;
 
 private:
     /**
@@ -163,6 +164,9 @@ private:
 
     advrf::dds_common::ReaderPolicy reader_policy_;
     std::vector<std::shared_ptr<DDSSubscriberBase>> subscribers_;
+    dds::core::cond::WaitSet waitset_;
+    bool event_driven_ = false;
+    bool waitset_attached_ = false;
     std::unique_ptr<CycloneDDSRosGraphBridge> ros_graph_bridge_;
     std::vector<std::reference_wrapper<IConnectRosGraphBridge>> ros_connectables_;
 };
