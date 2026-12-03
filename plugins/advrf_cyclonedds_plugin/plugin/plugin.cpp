@@ -9,7 +9,7 @@
 #include "advrf_cyclonedds_plugin/adapters/dds_adapter_subscribers.hpp"
 #include "advrf_cyclonedds_plugin/adapters/dds_adapter_service.hpp"
 #include "advrf_cyclonedds_plugin/config/plugin_config.hpp"
-#include "advrf_cyclonedds_plugin/plugin/dds_participants.hpp"
+#include "advrf_cyclonedds_plugin/participant/dds_participants.hpp"
 
 int main(int argc, char** argv)
 {
