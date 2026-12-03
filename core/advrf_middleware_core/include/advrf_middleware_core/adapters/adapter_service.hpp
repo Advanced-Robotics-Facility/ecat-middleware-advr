@@ -12,7 +12,6 @@
 #include <zmq.h>
 
 #include "advrf_middleware_core/adapters/adapter_base.hpp"
-#include "advrf_middleware_core/watchdog/command_watchdog.hpp"
 #include <protobuf/repl_cmd.pb.h>
 
 namespace advrf::middleware::adapters::service
@@ -32,37 +31,6 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
         virtual ~AdapterServiceServer() { close(); }
 
    
-        void set_control_watchdog(std::shared_ptr<advrf::middleware::watchdog::CommandWatchdog> watchdog) {
-            watchdog_ = std::move(watchdog);
-        }
-        std::shared_ptr<advrf::middleware::watchdog::CommandWatchdog> watchdog() const { return watchdog_; }
-
-      
-        bool watchdog_prepare_request(const iit::advrf::Repl_cmd& request) {
-            using Watchdog = advrf::middleware::watchdog::CommandWatchdog;
-            if (!watchdog_ || request.type() != iit::advrf::CTRL_CMD || !request.has_ctrl_cmd() ||
-                request.ctrl_cmd().type() != iit::advrf::Ctrl_cmd::CTRL_CMD_START || request.ctrl_cmd().board_id() <= 0)
-                return true;
-            const auto id = static_cast<uint32_t>(request.ctrl_cmd().board_id());
-            return watchdog_->state(id) != Watchdog::State::Fault || watchdog_->reset(id);
-        }
-
-        void watchdog_observe_reply(const iit::advrf::Repl_cmd& request, const iit::advrf::Cmd_reply& reply) {
-            if (!watchdog_ || request.type() != iit::advrf::CTRL_CMD || !request.has_ctrl_cmd() ||
-                request.ctrl_cmd().board_id() <= 0 || reply.type() != iit::advrf::Cmd_reply::ACK ||
-                reply.cmd_type() != request.type()) return;
-            const auto id = static_cast<uint32_t>(request.ctrl_cmd().board_id());
-            if (request.ctrl_cmd().type() == iit::advrf::Ctrl_cmd::CTRL_CMD_START) watchdog_->started(id);
-            else if (request.ctrl_cmd().type() == iit::advrf::Ctrl_cmd::CTRL_CMD_STOP) watchdog_->stopped(id);
-        }
-
-        void watchdog_uncertain_start(const iit::advrf::Repl_cmd& request) {
-            if (watchdog_ && request.type() == iit::advrf::CTRL_CMD && request.has_ctrl_cmd() &&
-                request.ctrl_cmd().type() == iit::advrf::Ctrl_cmd::CTRL_CMD_START && request.ctrl_cmd().board_id() > 0)
-                watchdog_->fault(static_cast<uint32_t>(request.ctrl_cmd().board_id()));
-        }
-
-
         bool start() override {
             if (use_zmq_) {
                 if (!context_) context_ = zmq_ctx_new();
@@ -132,10 +100,6 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
             return reply;
         }
 
-        iit::advrf::Cmd_reply fault_and_stop_motor(uint32_t id) {
-            if (watchdog_) watchdog_->fault(id);
-            return stop_motor(id);
-        }
     protected:
         iit::advrf::Cmd_reply transact(const iit::advrf::Repl_cmd& request) {
             iit::advrf::Cmd_reply reply;
@@ -170,17 +134,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
 
         iit::advrf::Cmd_reply dispatch(const iit::advrf::Repl_cmd& request) {
             std::lock_guard<std::mutex> lock(transaction_mutex_);
-            if (!watchdog_prepare_request(request)) {
-                iit::advrf::Cmd_reply reply;
-                reply.set_type(iit::advrf::Cmd_reply::NACK);
-                reply.set_cmd_type(request.type());
-                reply.set_msg("Watchdog fault: STOP not confirmed");
-                return reply;
-            }
-            auto reply = use_zmq_ ? process_zmq_request(request) : transact(request);
-            if (service_uncertain_) watchdog_uncertain_start(request);
-            watchdog_observe_reply(request, reply);
-            return reply;
+            return use_zmq_ ? process_zmq_request(request) : transact(request);
         }
 
     private:
@@ -189,6 +143,5 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
         ServiceConfig config_{};
         bool use_zmq_{false};
         void* context_{nullptr};
-        std::shared_ptr<advrf::middleware::watchdog::CommandWatchdog> watchdog_;
 };
 }

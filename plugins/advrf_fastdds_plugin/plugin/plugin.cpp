@@ -1,3 +1,4 @@
+#include <advrf_middleware_core/watchdog/watchdog_actions.hpp>
 #include <iostream>
 #include <memory>
 #include <fastdds/dds/domain/DomainParticipant.hpp>
@@ -93,45 +94,22 @@ int main(int argc, char** argv)
             topics, robot, participant_service.get(), config.dds);
 
         using Watchdog = advrf::middleware::watchdog::CommandWatchdog;
-        auto watchdog = std::make_shared<Watchdog>();
-        subscribers->set_command_watchdog(watchdog);
-        service->set_control_watchdog(watchdog);
+        auto command_watchdog = std::make_shared<Watchdog>();
+        subscribers->set_command_watchdog(command_watchdog);
         
-        watchdog->register_action(std::chrono::milliseconds(10),
-            [ecat_map](uint32_t id) {
-                const auto it = ecat_map.find(id);
-                if (it != ecat_map.end() && !it->second.name.empty()) {
-                    LOG_WARN("Watchdog motor {} ({}): command timeout", id, it->second.name);
-                } else {
-                    LOG_WARN("Watchdog motor {} (name unknown): command timeout", id);
-                }
-            }, true);
-        
-        watchdog->register_action(std::chrono::milliseconds(100),
-            [ecat_map, weak_service = std::weak_ptr<DDSAdapterService>(service)](uint32_t id) {
-                auto service = weak_service.lock();
-                if (!service) return;
-                using Channel = advrf::middleware::shm::ChannelRx;
-                LOG_ERROR("EtherCAT fault detected for device {}", id);
-                for (const auto& [device_id, info] : ecat_map) {
-                    if (info.channel != Channel::Motor && info.channel != Channel::Gripper)
-                        continue;
-                    try {
-                        LOG_ERROR("EtherCAT stopping device {}", device_id);
-                        service->fault_and_stop_motor(device_id);
-                    } catch (const std::exception& e) {
-                        LOG_ERROR("Failed to stop device {}: {}", device_id, e.what());
-                    }
-                }
-            });
+        namespace watchdog = advrf::middleware::watchdog;
+        command_watchdog->register_action(std::chrono::milliseconds(10), watchdog::actions::warn_timeout(), watchdog::options::Repeat::Yes);
+        command_watchdog->register_action(std::chrono::milliseconds(100),
+                                  watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
+                                  watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
 
         advrf::middleware::plugin::PluginExec exec;
-        exec.register_timer("fastdds_watchdog", watchdog->check_period(), [watchdog] { watchdog->check(); });
+        exec.register_timer("fastdds_watch", command_watchdog->check_period(), [command_watchdog] { command_watchdog->check(); });
         exec.register_adapter(
-            {"fastdds_adapter_publishers", publishers, period_from_rate(runtime.rate_publishers)});
+            {"fastdds_pub", publishers, period_from_rate(runtime.rate_publishers)});
         exec.register_adapter(
-            {"fastdds_adapter_subscribers", subscribers, period_from_rate(runtime.rate_subscribers)});
-        exec.register_adapter({"fastdds_adapter_service", service, period_from_rate(runtime.rate_service)});
+            {"fastdds_sub", subscribers, period_from_rate(runtime.rate_subscribers)});
+        exec.register_adapter({"fastdds_service", service, period_from_rate(runtime.rate_service)});
 
         LOG_INFO("Configuration: {}; DDS domain: {}; publishers: {} Hz; subscribers: {} Hz; "
                  "service: {} Hz",

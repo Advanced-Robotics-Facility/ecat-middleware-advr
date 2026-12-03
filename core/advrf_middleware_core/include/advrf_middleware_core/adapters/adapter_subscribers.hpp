@@ -10,7 +10,7 @@
 #include "advrf_middleware_core/adapters/adapter_base.hpp"
 #include "advrf_middleware_core/utils/channel.hpp"
 #include "advrf_middleware_core/utils/log.hpp"
-#include "advrf_middleware_core/watchdog/command_watchdog.hpp"
+#include "advrf_middleware_core/watchdog/watchdog_command.hpp"
 
 namespace advrf::middleware::adapters::message {
 
@@ -71,8 +71,8 @@ protected:
     return guarded_push(id, [&] { return client_transport().push_tx_queue(dev_info,data,size) > 0; });
   }
 
-  template <typename Forward> bool guarded_push(uint32_t id, Forward&& forward) {
-    if (watchdog_) return watchdog_->push(id, std::forward<Forward>(forward));
+  template <typename Forward> bool guarded_push(uint32_t, Forward&& forward) {
+    if (watchdog_) return watchdog_->push(std::forward<Forward>(forward));
     return std::forward<Forward>(forward)();
   }
 

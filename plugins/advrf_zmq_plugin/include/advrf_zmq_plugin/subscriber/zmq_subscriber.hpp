@@ -68,7 +68,20 @@ public:
 
             const auto result = std::from_chars(first, last, slave_id);
 
-            if (result.ec != std::errc{} || result.ptr != last || slave_id == 0) {
+            if (result.ec != std::errc{} || result.ptr != last || slave_id <= 0 ||
+                payload_frame.more() || payload_frame.size() < 4 || payload_frame.size() > PROTO_MAX_BYTES) {
+                return;
+            }
+
+            const auto* bytes = static_cast<const uint8_t*>(payload_frame.data());
+            const uint32_t size = uint32_t(bytes[0]) | (uint32_t(bytes[1]) << 8) |
+                                  (uint32_t(bytes[2]) << 16) | (uint32_t(bytes[3]) << 24);
+            iit::advrf::Ec_slave_pdo pdo;
+            if (size != payload_frame.size() - 4 ||
+                !pdo.ParseFromArray(bytes + 4, static_cast<int>(size)) || !pdo.IsInitialized() ||
+                !pdo.has_header() || !pdo.header().has_index() || pdo.header().index() != slave_id ||
+                pdo.type() == iit::advrf::Ec_slave_pdo::_UNSPECIFIED ||
+                static_cast<int>(pdo.type()) > 38 || static_cast<int>(pdo.type()) % 2 != 0) {
                 return;
             }
 

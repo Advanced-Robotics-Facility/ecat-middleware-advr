@@ -29,3 +29,5 @@ target_link_libraries(002_config PRIVATE advrf_middleware_core_test_support)
 plugin_test(003_watchdog 003_watchdog/003_watchdog.cpp)
 plugin_test(004_subscriber_watchdog 004_subscriber_watchdog/004_subscriber_watchdog.cpp)
 plugin_test(005_watchdog_warnings 005_watchdog_warnings/005_watchdog_warnings.cpp)
+
+plugin_test(006_watchdog_actions 006_watchdog_actions/006_watchdog_actions.cpp)

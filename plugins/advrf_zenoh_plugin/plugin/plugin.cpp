@@ -86,8 +86,8 @@ int main(int argc, char** argv) {
             topics, session, config.transport.wire_format);
 
         advrf::middleware::plugin::PluginExec exec;
-        exec.register_adapter({"zenoh_adapter_publishers", publishers, period_from_rate(runtime.rate_publishers)});
-        exec.register_adapter({"zenoh_adapter_subscribers", subscribers, period_from_rate(runtime.rate_subscribers)});
+        exec.register_adapter({"zenoh_pub", publishers, period_from_rate(runtime.rate_publishers)});
+        exec.register_adapter({"zenoh_sub", subscribers, period_from_rate(runtime.rate_subscribers)});
         LOG_INFO("Configuration: {}; publishers: {} Hz; subscribers: {} Hz; service: {} Hz",
                  file.path.string(), runtime.rate_publishers, runtime.rate_subscribers, runtime.rate_service);
         exec.start();
