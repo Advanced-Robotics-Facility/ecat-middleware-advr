@@ -91,7 +91,7 @@ private:
     for (const auto channel : advrf::middleware::shm::CHANNELS_ARRAY) {
       Pdo pdo;
 
-      ShmProtoHelper helper;
+      ShmProtoHelper<ProtoSlot> helper;
       helper.peek_all(nrt_pub_shm<SharedProtoPubBridge>().bridge().payload.rx_queue, pdo, [&](const Pdo& received) {
         if (!received.has_header() || !received.header().has_index()) {
           LOG_ERROR("Received PDO without EtherCAT index during discovery");

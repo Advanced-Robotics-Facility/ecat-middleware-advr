@@ -75,7 +75,7 @@ protected:
 
          [name, &queue](MessageMap &messages, bool history) {
            if (history) {
-            ShmProtoHelper helper;
+            ShmProtoHelper<ProtoSlot> helper;
             Proto msg;
             helper.peek_all(queue, msg, [&](const Proto& received) {
               messages[name].push_back(std::make_unique<Proto>(received));
@@ -84,7 +84,7 @@ protected:
            }
 
            auto msg = std::make_unique<Proto>();
-           ShmProtoHelper helper;
+           ShmProtoHelper<ProtoSlot> helper;
            if (helper.peek_latest(queue, *msg)) {
              messages[name].push_back(std::move(msg));
            }
