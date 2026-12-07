@@ -30,10 +30,10 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
     bool is_ok() const override { return client_transport().service_is_ok(); }
     void close() override {}
     template <typename Proto> bool push_request(Proto request) {
-        return client_transport().push_request(request);
+        return client_transport().push_request(request) > 0;
     }
     template <typename Proto> bool try_pop_reply(Proto &reply) {
-        return client_transport().pop_reply(reply);
+        return client_transport().pop_reply(reply) > 0;
     }
 };
 }
