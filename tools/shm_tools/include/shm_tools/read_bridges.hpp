@@ -60,9 +60,9 @@ protected:
   }
 };
 
-class ReadBridgeService : public BridgeInspector<SharedReplBridge> {
+class ReadBridgeService : public BridgeInspector<SharedSrvBridge> {
 public:
-  using Base = BridgeInspector<SharedReplBridge>;
+  using Base = BridgeInspector<SharedSrvBridge>;
   using Base::Base;
 
 protected:

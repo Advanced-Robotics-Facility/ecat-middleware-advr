@@ -59,7 +59,7 @@ int main()
         auto session = zenoh::Session::open(zenoh::Config::create_default());
         auto publisher = session.declare_publisher(zenoh::KeyExpr(key));
 
-        ShmProtoHelper proto_helper;
+        ShmProtoHelper<ProtoSlot> proto_helper;
         iit::advrf::Ec_slave_pdo pdo;
         const advrf::zenoh_plugin::serialization::Ros2CdrSerializer serializer(
             advrf::zenoh_plugin::serialization::Ros2MessageType::Imu);

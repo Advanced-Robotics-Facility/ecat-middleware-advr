@@ -52,7 +52,7 @@ int main()
         auto session = zenoh::Session::open(zenoh::Config::create_default());
         auto publisher = session.declare_publisher(zenoh::KeyExpr(key));
 
-        ShmProtoHelper proto_helper;
+        ShmProtoHelper<ProtoSlot> proto_helper;
 
         while (running) {
             proto_helper.drain_raw(bridge.payload.imu, [&](const uint8_t* data, size_t size) {
