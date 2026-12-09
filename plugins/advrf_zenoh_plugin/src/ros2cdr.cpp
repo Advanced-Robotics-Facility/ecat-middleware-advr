@@ -93,82 +93,31 @@ bool deserialize_single(const Payload& payload,
     return true;
 }
 
-template<typename Convert>
-bool deserialize_motors(const Payload& payload, std::vector<Pdo>& pdos, Convert&& convert)
+using DeviceMap = advrf::middleware::ecat::EcatDiscover::EcatMap;
+
+bool deserialize_motors(const Payload& payload, std::vector<Pdo>& pdos,
+                        Pdo::Type fallback, const DeviceMap* devices = nullptr)
 {
     pdos.clear();
     advrf_ros2_interfaces::msg::dds_::MotorTxPdo_ message;
-    if (!ros2cdr::deserialize_idl(payload, message) || message.ecat_id().empty()) return false;
+    if (!ros2cdr::deserialize_idl(payload, message) || message.ecat_id().empty())
+        return false;
+
     for (std::size_t i = 0; i < message.ecat_id().size(); ++i) {
         advrf::dds_common::convert::protobuf::MotorTxValues command;
         if (!advrf::dds_common::convert::protobuf::motor_command_at(message, i, command)) {
             pdos.clear();
             return false;
         }
+        const auto type = devices
+            ? advrf::middleware::ecat::resolve_type(*devices, command.ecat_id())
+            : fallback;
         Pdo pdo;
-        convert(command, pdo);
-        pdos.emplace_back(std::move(pdo));
+        advrf::dds_common::convert::protobuf::from_dds(command, type, pdo);
+        if (pdo.type() != Pdo::_UNSPECIFIED)
+            pdos.emplace_back(std::move(pdo));
     }
-    return true;
-}
-
-bool deserialize_joint(const Payload& payload, std::vector<Pdo>& pdos)
-{
-    return deserialize_motors(payload, pdos,
-        [](const auto& command, Pdo& pdo)
-        {
-            pdo.set_type(Pdo::TX_CIA402);
-            pdo.mutable_header()->set_index(command.ecat_id());
-            auto* target = pdo.mutable_cia402_tx_pdo();
-            target->set_target_torque(command.tor_ref());
-            target->set_target_pos(command.pos_ref());
-            target->set_target_vel(command.vel_ref());
-            target->set_target_current(command.cur_ref());
-            target->set_gain_0(command.gain_0());
-            target->set_gain_1(command.gain_1());
-            target->set_gain_2(command.gain_2());
-            target->set_gain_3(command.gain_3());
-            target->set_gain_4(command.gain_4());
-        });
-}
-
-bool deserialize_motor(const Payload& payload, std::vector<Pdo>& pdos)
-{
-    return deserialize_motors(payload, pdos,
-        [](const auto& command, Pdo& pdo)
-        {
-            pdo.set_type(Pdo::TX_MOTOR);
-            pdo.mutable_header()->set_index(command.ecat_id());
-            auto* target = pdo.mutable_motor_tx_pdo();
-            target->set_pos_ref(command.pos_ref());
-            target->set_fault_ack(command.fault_ack());
-            target->set_gainp(static_cast<std::int32_t>(command.gain_0()));
-            target->set_gaind(static_cast<std::int32_t>(command.gain_1()));
-            target->set_ts(command.ts());
-        });
-}
-
-bool deserialize_motor_xt(const Payload& payload, std::vector<Pdo>& pdos)
-{
-    return deserialize_motors(payload, pdos,
-        [](const auto& command, Pdo& pdo)
-        {
-            pdo.set_type(Pdo::TX_XT_MOTOR);
-            pdo.mutable_header()->set_index(command.ecat_id());
-            auto* target = pdo.mutable_motor_xt_tx_pdo();
-            target->set_pos_ref(command.pos_ref());
-            target->set_vel_ref(command.vel_ref());
-            target->set_tor_ref(command.tor_ref());
-            target->set_gain_0(command.gain_0());
-            target->set_gain_1(command.gain_1());
-            target->set_gain_2(command.gain_2());
-            target->set_gain_3(command.gain_3());
-            target->set_gain_4(command.gain_4());
-            target->set_fault_ack(command.fault_ack());
-            target->set_ts(command.ts());
-            target->set_op_idx_aux(command.op_idx_aux());
-            target->set_aux(command.aux());
-        });
+    return !pdos.empty();
 }
 
 bool deserialize_valve(const Payload& payload, std::vector<Pdo>& pdos)
@@ -272,16 +221,17 @@ bool deserialize_force_torque(const Payload& payload, std::vector<Pdo>& pdos)
 
 bool Ros2CdrDeserializer::deserialize_cycle(
     const Payload& payload,
-    std::vector<Pdo>& pdos) const
+    std::vector<Pdo>& pdos,
+    const advrf::middleware::ecat::EcatDiscover::EcatMap* devices) const
 {
     switch (message_type_)
     {
         case Ros2CommandType::Joint:
-            return deserialize_joint(payload, pdos);
+            return deserialize_motors(payload, pdos, Pdo::TX_CIA402);
         case Ros2CommandType::Motor:
-            return deserialize_motor(payload, pdos);
+            return deserialize_motors(payload, pdos, Pdo::TX_MOTOR, devices);
         case Ros2CommandType::MotorXt:
-            return deserialize_motor_xt(payload, pdos);
+            return deserialize_motors(payload, pdos, Pdo::TX_XT_MOTOR);
         case Ros2CommandType::Valve:
             return deserialize_valve(payload, pdos);
         case Ros2CommandType::Gripper:

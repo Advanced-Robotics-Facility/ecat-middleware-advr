@@ -7,6 +7,7 @@
 
 #include <advrf_middleware_core/adapters/adapter_subscribers.hpp>
 #include <advrf_middleware_core/config/config_topics.hpp>
+#include <advrf_middleware_core/utils/ecat_discover.hpp>
 #include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
 
 #include "advrf_zenoh_plugin/config/wire_format.hpp"
@@ -25,6 +26,7 @@ class ZenohAdapterSubscribers
 {
 public:
     ZenohAdapterSubscribers(const advrf::middleware::config::ConfigTopics& topics,
+                            const advrf::middleware::ecat::EcatDiscover::EcatMap& devices,
                             zenoh::Session& session,
                             WireFormat wire_format);
 
@@ -51,6 +53,7 @@ private:
     bool enqueue(const Topic& topic, const Pdo& pdo);
 
     zenoh::Session& session_;
+    advrf::middleware::ecat::EcatDiscover::EcatMap devices_;
     WireFormat wire_format_;
     std::vector<Topic> topics_;
     std::vector<std::unique_ptr<IZenohSubscriber>> subscribers_;

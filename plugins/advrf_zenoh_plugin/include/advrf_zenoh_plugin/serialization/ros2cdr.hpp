@@ -4,6 +4,7 @@
 #include <vector>
 
 #include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <advrf_middleware_core/utils/ecat_discover.hpp>
 
 ///// SERIALIZATION /////
 namespace advrf::zenoh_plugin::serialization
@@ -63,7 +64,8 @@ public:
 
     bool deserialize_cycle(
         const std::vector<std::uint8_t>& payload,
-        std::vector<iit::advrf::Ec_slave_pdo>& pdos) const;
+        std::vector<iit::advrf::Ec_slave_pdo>& pdos,
+        const advrf::middleware::ecat::EcatDiscover::EcatMap* devices = nullptr) const;
 
 private:
     Ros2CommandType message_type_;

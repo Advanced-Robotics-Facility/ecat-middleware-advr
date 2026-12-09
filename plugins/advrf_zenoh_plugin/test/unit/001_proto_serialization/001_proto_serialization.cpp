@@ -14,7 +14,13 @@ int main()
     source.set_type(iit::advrf::Ec_slave_pdo::RX_IMU_VN);
     source.mutable_header()->set_str_id("imu_7");
     source.mutable_header()->set_index(42);
-    source.mutable_imuvn_rx_pdo()->set_x_acc(1.25);
+    auto* imu = source.mutable_imuvn_rx_pdo();
+    imu->set_x_acc(1.25);
+    imu->set_y_acc(0);
+    imu->set_z_acc(0);
+    imu->set_x_rate(0);
+    imu->set_y_rate(0);
+    imu->set_z_rate(0);
 
     std::vector<std::uint8_t> payload;
     assert(serializer.serialize(source, payload));

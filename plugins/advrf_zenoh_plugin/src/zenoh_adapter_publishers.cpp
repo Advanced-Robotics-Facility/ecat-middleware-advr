@@ -22,7 +22,7 @@ bool ZenohAdapterPublishers::init(const advrf::middleware::config::ConfigTopics&
                                   zenoh::Session& session,
                                   WireFormat wire_format)
 {
-    auto register_topic = [this, &session, wire_format]
+    auto register_topic = [this, &session, &robot, wire_format]
         (std::vector<advrf::middleware::shm::ChannelRx> channels,
         std::vector<EcatId> ids,
         const std::string& key,
@@ -33,6 +33,7 @@ bool ZenohAdapterPublishers::init(const advrf::middleware::config::ConfigTopics&
 
         auto& publisher = register_publisher<ZenohAdapterBridgePublisher>(
             std::move(channels), ids);
+        publisher.set_names(robot.map_ecat_id);
         return publisher.init(session, key, wire_format, ros2_message_type);
     };
 
@@ -58,7 +59,6 @@ bool ZenohAdapterPublishers::init(const advrf::middleware::config::ConfigTopics&
 
     bool success = true;
 
-    std::cout << topics.rx.jointState() << std::endl;
     success &= register_topic(
         {advrf::middleware::shm::ChannelRx::Motor, 
         advrf::middleware::shm::ChannelRx::Gripper, 

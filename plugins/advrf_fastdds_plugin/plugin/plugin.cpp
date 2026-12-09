@@ -2,7 +2,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
-#include <advrf_dds_common/plugin/plugin_setup.hpp>
+#include <advrf_middleware_core/plugin/plugin_setup.hpp>
 #include <advrf_middleware_core/plugin/plugin_exec.hpp>
 #include <advrf_middleware_core/watchdog/watchdog_actions.hpp>
 
@@ -18,7 +18,7 @@ int main(int argc, char** argv)
     
     using namespace advrf::middleware::config;
     using namespace advrf::fastdds_plugin;
-    namespace setup = advrf::dds_common::plugin;
+    namespace setup = advrf::middleware::plugin;
     namespace watchdog = advrf::middleware::watchdog;
 
     try {

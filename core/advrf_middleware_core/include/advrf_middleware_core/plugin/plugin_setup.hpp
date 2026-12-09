@@ -7,7 +7,7 @@
 #include <advrf_middleware_core/config/robot_config.hpp>
 #include <advrf_middleware_core/utils/ecat_discover.hpp>
 
-namespace advrf::dds_common::plugin {
+namespace advrf::middleware::plugin {
 
 inline middleware::ecat::EcatDiscover::EcatMap scan_devices(
     middleware::config::RobotConfig& robot,
@@ -42,4 +42,4 @@ inline middleware::ecat::EcatDiscover::EcatMap scan_devices(
     return devices;
 }
 
-} // namespace advrf::dds_common::plugin
+} // namespace advrf::middleware::plugin

@@ -36,6 +36,7 @@ std::vector<std::uint8_t> serialize(const Message& message)
 
 int main()
 {
+    advrf::log::Log::init();
     advrf_ros2_interfaces::msg::dds_::MotorTxPdo_ joints;
     joints.ecat_id().push_back(42);
     joints.tor_ref().push_back(1.0F);
@@ -56,6 +57,40 @@ int main()
     assert(pdos.front().header().index() == 42);
     assert(pdos.front().cia402_tx_pdo().target_pos() == 2.0F);
     assert(pdos.front().cia402_tx_pdo().gain_0() == 5.0F);
+
+    advrf::middleware::ecat::EcatDiscover::EcatMap devices;
+    devices[42].type = Pdo::RX_CIA402;
+    devices[43].type = Pdo::RX_XT_MOTOR;
+    joints.ecat_id().push_back(43);
+    joints.pos_ref().push_back(8.0F);
+    joints.vel_ref().push_back(9.0F);
+    joints.tor_ref().push_back(10.0F);
+    joints.cur_ref().push_back(0);
+    joints.gain_0().push_back(0);
+    joints.gain_1().push_back(0);
+    joints.gain_2().push_back(0);
+    joints.gain_3().push_back(0);
+    joints.gain_4().push_back(0);
+    joints.fault_ack().push_back(0);
+    joints.ts().push_back(0);
+    joints.op_idx_aux().push_back(0);
+    joints.aux().push_back(0);
+
+    const Ros2CdrDeserializer motor_decoder(Ros2CommandType::Motor);
+    assert(motor_decoder.deserialize_cycle(serialize(joints), pdos, &devices));
+    assert(pdos.size() == 2);
+    assert(pdos[0].type() == Pdo::TX_CIA402);
+    assert(pdos[1].type() == Pdo::TX_XT_MOTOR);
+    assert(pdos[1].header().index() == 43);
+    assert(pdos[1].motor_xt_tx_pdo().pos_ref() == 8.0F);
+
+    joints.ecat_id().back() = 99;
+    assert(motor_decoder.deserialize_cycle(serialize(joints), pdos, &devices));
+    assert(pdos.size() == 1);
+    assert(pdos.front().header().index() == 42);
+    joints.pos_ref().pop_back();
+    assert(!motor_decoder.deserialize_cycle(serialize(joints), pdos, &devices));
+    assert(pdos.empty());
 
     advrf_ros2_interfaces::msg::dds_::PumpTxPdo_ pump;
     pump.ecat_id(7);

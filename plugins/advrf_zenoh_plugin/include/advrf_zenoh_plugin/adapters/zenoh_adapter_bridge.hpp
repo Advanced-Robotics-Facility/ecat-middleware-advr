@@ -58,6 +58,12 @@ public:
     void consume(const Pdo& pdo) override
     {
         messages_.push_back(pdo);
+        if (wire_format_ == WireFormat::Ros2Cdr && pdo.has_header() &&
+            pdo.header().has_index() && pdo.header().index() >= 0) {
+            const auto name = id_to_name_.find(pdo.header().index());
+            if (name != id_to_name_.end())
+                messages_.back().mutable_header()->set_str_id(name->second);
+        }
     }
 
     void end_cycle(bool valid) override
