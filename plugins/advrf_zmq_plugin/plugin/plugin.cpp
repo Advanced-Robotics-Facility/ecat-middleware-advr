@@ -30,6 +30,17 @@ int main(int argc, char** argv)
     std::signal(SIGINT, signal_handler);
     std::signal(SIGTERM, signal_handler);
 
+    bool run_sub = true;
+
+    for (int i = 1; i < argc; ++i) {
+        if (std::string_view{argv[i]} == "--no-sub") {
+            run_sub = false;
+        } else {
+            std::cerr << "Unknown option: " << argv[i] << '\n';
+            return 2;
+        }
+    }
+
     try {
 
         using Watchdog = advrf::middleware::watchdog::CommandWatchdog;
@@ -40,9 +51,7 @@ int main(int argc, char** argv)
 
         auto publisher_mng = std::make_shared<ZmqPublisherManager>();
         publisher_mng->setup(context, "tcp://*:9001");
-
-        auto subscriber = std::make_shared<ZmqSubscriber>(context,"tcp://*:9002");
-        subscriber->set_command_watchdog(command_watchdog);
+        
 
         auto service = std::make_shared<ZmqService>(context,"tcp://*:5555");
 
@@ -71,8 +80,13 @@ int main(int argc, char** argv)
         exec.register_adapter(advrf::middleware::plugin::Process{
             "zmq_pub", publisher_mng, std::chrono::microseconds{3000}});
 
-        exec.register_adapter(advrf::middleware::plugin::Process{
-            "zmq_sub", subscriber, std::chrono::microseconds{0}});
+        if (run_sub) {
+            auto subscriber = std::make_shared<ZmqSubscriber>(context,"tcp://*:9002");
+            subscriber->set_command_watchdog(command_watchdog);
+            exec.register_adapter(advrf::middleware::plugin::Process{
+                "zmq_sub", subscriber, std::chrono::microseconds{0}});
+        }
+        
 
         exec.register_adapter(advrf::middleware::plugin::Process{
             "zmq_service", service, std::chrono::microseconds{0}});

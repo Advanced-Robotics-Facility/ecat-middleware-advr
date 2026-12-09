@@ -34,7 +34,12 @@ public:
             publisher_.emplace(session, topic_name_, encoding_for(wire_format_));
             serializer_.emplace(wire_format_, ros2_message_type);
 
-            LOG_INFO("Topic Publisher Created: {}", topic_name_);
+            if (wire_format_ == WireFormat::Ros2Cdr) {
+                LOG_INFO("RX state publisher created: {} (ros2cdr, {})", topic_name_,
+                         serialization::ros_interface_type(ros2_message_type));
+            } else {
+                LOG_INFO("RX state publisher created: {} (protobuf)", topic_name_);
+            }
             return true;
         } catch (const zenoh::ZException& error) {
             LOG_ERROR("Failed to declare Zenoh publisher '{}': {}",

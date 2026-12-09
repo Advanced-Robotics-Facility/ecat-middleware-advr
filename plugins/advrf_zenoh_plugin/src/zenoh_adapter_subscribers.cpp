@@ -1,9 +1,38 @@
+#include <algorithm>
+
 #include <advrf_middleware_core/utils/log.hpp>
 
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_subscribers.hpp"
 
 namespace advrf::zenoh_plugin
 {
+
+namespace {
+
+iit::advrf::Ec_slave_pdo::Type command_type(iit::advrf::Ec_slave_pdo::Type type)
+{
+    using Pdo = iit::advrf::Ec_slave_pdo;
+    switch (type) {
+        case Pdo::RX_CIA402: return Pdo::TX_CIA402;
+        case Pdo::RX_MOTOR: return Pdo::TX_MOTOR;
+        case Pdo::RX_XT_MOTOR: return Pdo::TX_XT_MOTOR;
+        case Pdo::RX_HYQ_KNEE: return Pdo::TX_HYQ_KNEE;
+        case Pdo::RX_GRIPPER: return Pdo::TX_GRIPPER;
+        case Pdo::RX_HYQ_HPU: return Pdo::TX_HYQ_HPU;
+        default: return Pdo::_UNSPECIFIED;
+    }
+}
+
+bool accepts_device(iit::advrf::Ec_slave_pdo::Type expected,
+                    iit::advrf::Ec_slave_pdo::Type discovered)
+{
+    using Pdo = iit::advrf::Ec_slave_pdo;
+    if (expected == Pdo::_UNSPECIFIED)
+        return advrf::middleware::pdo::is_motor_type(discovered);
+    return command_type(discovered) == expected;
+}
+
+}
 
 ZenohAdapterSubscribers::ZenohAdapterSubscribers(
         const advrf::middleware::config::ConfigTopics& topics,
@@ -51,6 +80,12 @@ bool ZenohAdapterSubscribers::start()
 
     for (const auto& topic : topics_)
     {
+        const auto has_device = std::any_of(devices_.begin(), devices_.end(), [&topic](const auto& entry) {
+            return accepts_device(topic.expected_type, entry.second.type);
+        });
+        if (!has_device)
+            continue;
+
         bool registered = false;
         if (wire_format_ == WireFormat::Protobuf)
             registered = register_subscriber(topic);
@@ -64,6 +99,14 @@ bool ZenohAdapterSubscribers::start()
             subscribers_.clear();
             return false;
         }
+#ifdef ZENOH_ROS2_SUPPORT
+        if (wire_format_ == WireFormat::Ros2Cdr) {
+            LOG_INFO("TX command subscription created: {} (ros2cdr, {})", topic.key,
+                     deserialization::ros_interface_type(topic.cdr_type));
+            continue;
+        }
+#endif
+        LOG_INFO("TX command subscription created: {} (protobuf)", topic.key);
     }
 
     return true;
@@ -81,7 +124,6 @@ bool ZenohAdapterSubscribers::register_subscriber(const Topic& topic)
                 enqueue(topic, pdo);
             }));
 
-        LOG_INFO("Protobuf Subscriber Created: {}", topic.key);
         return true;
     }
     catch (const zenoh::ZException& error)
@@ -113,7 +155,6 @@ bool ZenohAdapterSubscribers::register_cdr_subscriber(const Topic& topic)
                 return decoder.deserialize_cycle(payload, commands, &devices_);
             }));
 
-        LOG_INFO("ROS 2 CDR command subscriber created: {}", topic.key);
         return true;
     }
     catch (const zenoh::ZException& error)
@@ -124,32 +165,11 @@ bool ZenohAdapterSubscribers::register_cdr_subscriber(const Topic& topic)
 }
 #endif
 
-namespace {
-
-iit::advrf::Ec_slave_pdo::Type command_type(iit::advrf::Ec_slave_pdo::Type type)
-{
-    using Pdo = iit::advrf::Ec_slave_pdo;
-    switch (type) {
-        case Pdo::RX_CIA402: return Pdo::TX_CIA402;
-        case Pdo::RX_MOTOR: return Pdo::TX_MOTOR;
-        case Pdo::RX_XT_MOTOR: return Pdo::TX_XT_MOTOR;
-        case Pdo::RX_HYQ_KNEE: return Pdo::TX_HYQ_KNEE;
-        case Pdo::RX_GRIPPER: return Pdo::TX_GRIPPER;
-        case Pdo::RX_HYQ_HPU: return Pdo::TX_HYQ_HPU;
-        default: return Pdo::_UNSPECIFIED;
-    }
-}
-
-}
-
 bool ZenohAdapterSubscribers::enqueue(const Topic& topic, const Pdo& pdo)
 {
     const auto device = pdo.has_header() && pdo.header().has_index() && pdo.header().index() >= 0
         ? devices_.find(pdo.header().index()) : devices_.end();
-    const bool matches_topic = topic.expected_type == Pdo::_UNSPECIFIED
-        ? device != devices_.end() && advrf::middleware::pdo::is_motor_type(device->second.type)
-        : pdo.type() == topic.expected_type;
-    if (!matches_topic || device == devices_.end() || pdo.type() == Pdo::_UNSPECIFIED ||
+    if (device == devices_.end() || !accepts_device(topic.expected_type, device->second.type) ||
         pdo.type() != command_type(device->second.type))
     {
         LOG_ERROR(
