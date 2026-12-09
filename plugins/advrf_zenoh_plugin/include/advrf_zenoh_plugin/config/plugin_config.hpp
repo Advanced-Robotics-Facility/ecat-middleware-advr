@@ -1,6 +1,7 @@
 #pragma once
 
 #include <advrf_middleware_core/config/runtime_config.hpp>
+#include <advrf_middleware_core/config/service_config.hpp>
 
 #include "advrf_zenoh_plugin/config/wire_format.hpp"
 
@@ -15,6 +16,7 @@ inline WireFormat parse_wire_format(const std::string& text) {
 struct ZenohConfig {
     std::filesystem::path session_config;
     WireFormat wire_format = WireFormat::Protobuf;
+    advrf::middleware::adapters::service::ServiceConfig service;
 };
 struct PluginConfig {
     advrf::middleware::config::CommonConfig common;
@@ -25,7 +27,8 @@ inline PluginConfig parse_plugin_config(const advrf::middleware::config::ConfigF
     PluginConfig cfg;
     cfg.common = parse_common_config(file);
     const auto node = section(file.root, "zenoh");
-    check_keys(node, {"session_config", "wire_format"}, "zenoh");
+    check_keys(node, {"session_config", "wire_format", "service"}, "zenoh");
+    cfg.transport.service = parse_service_config(section(node, "service", "zenoh"), "zenoh.service");
     const auto path = value<std::string>(node, "session_config", "", "zenoh");
     if (!path.empty()) cfg.transport.session_config = file.resolve(path);
     cfg.transport.wire_format = parse_wire_format(value<std::string>(node, "wire_format", "protobuf", "zenoh"));

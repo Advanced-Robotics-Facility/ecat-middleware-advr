@@ -15,7 +15,7 @@
 
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_publishers.hpp"
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_subscribers.hpp"
-//#include "advrf_zenoh_plugin/adapters/zenoh_adapter_services.hpp"
+#include "advrf_zenoh_plugin/adapters/zenoh_adapter_service.hpp"
 #include "advrf_zenoh_plugin/config/plugin_config.hpp"
 
 namespace 
@@ -102,7 +102,8 @@ int main(int argc, char** argv)
         auto subscribers = std::make_shared<advrf::zenoh_plugin::ZenohAdapterSubscribers>(
             topics, devices, session, config.transport.wire_format);
         
-        // auto services = std::make_shared<advrf::zenoh_plugin::ZenohAdapterServices>(...);
+        auto service = std::make_shared<advrf::zenoh_plugin::ZenohAdapterService>(
+            topics, session, config.transport.wire_format, config.transport.service);
 
         // Create Watchdog
         auto command_watchdog = std::make_shared<advrf::middleware::watchdog::CommandWatchdog>();
@@ -110,10 +111,10 @@ int main(int argc, char** argv)
         command_watchdog->register_action(std::chrono::milliseconds(10),
             advrf::middleware::watchdog::actions::warn_timeout(), 
             advrf::middleware::watchdog::options::Repeat::Yes);
-        // command_watchdog->register_action(std::chrono::milliseconds(100),
-        //     advrf::middleware::watchdog::actions::stop_motors(devices, service, command_watchdog), 
-        //     advrf::middleware::watchdog::options::Repeat::No,
-        //     advrf::middleware::watchdog::options::ActionMode::Terminal);
+        command_watchdog->register_action(std::chrono::milliseconds(100),
+            advrf::middleware::watchdog::actions::stop_motors(devices, service, command_watchdog),
+            advrf::middleware::watchdog::options::Repeat::No,
+            advrf::middleware::watchdog::options::ActionMode::Terminal);
 
         // Setup Plugin
         const auto& runtime = config.common.runtime;
@@ -121,9 +122,9 @@ int main(int argc, char** argv)
         exec.register_timer("zenoh_watch", command_watchdog->check_period(), [command_watchdog] { command_watchdog->check(); });
         exec.register_adapter({"zenoh_pub", publishers, period_from_rate(runtime.rate_publishers)});
         exec.register_adapter({"zenoh_sub", subscribers, period_from_rate(runtime.rate_subscribers)});
-        //exec.register_adapter({"zenoh_service", services, period_from_rate(runtime.rate_service)});
-        LOG_INFO("Configuration: {}; publishers: {} Hz; subscribers: {} Hz",
-                 file.path.string(), runtime.rate_publishers, runtime.rate_subscribers);
+        exec.register_adapter({"zenoh_service", service, period_from_rate(runtime.rate_service)});
+        LOG_INFO("Configuration: {}; publishers: {} Hz; subscribers: {} Hz; service: {} Hz",
+                 file.path.string(), runtime.rate_publishers, runtime.rate_subscribers, runtime.rate_service);
         exec.start();
         return 0;
     } catch (const std::exception& e) {

@@ -63,3 +63,9 @@ endif()
 plugin_test(006_config 006_config/006_config.cpp)
 
 target_link_libraries(006_config PRIVATE advrf_middleware_core_test_support)
+
+plugin_test(007_service 007_service/007_service.cpp)
+if(ZENOH_ROS2_SUPPORT)
+    target_link_libraries(007_service PRIVATE fastcdr advrf_interfaces_dds::cdr)
+endif()
+set_tests_properties(007_service PROPERTIES TIMEOUT 5)
