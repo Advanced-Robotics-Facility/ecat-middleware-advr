@@ -3,6 +3,7 @@
 #include <advrf_middleware_core/utils/log.hpp>
 
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_subscribers.hpp"
+#include "advrf_zenoh_plugin/adapters/ros2dds_announcement.hpp"
 
 namespace advrf::zenoh_plugin
 {
@@ -75,6 +76,7 @@ bool ZenohAdapterSubscribers::start()
     if (!advrf::middleware::adapters::message::AdapterSubscribers::start())
         return false;
 
+    ros_announcements_.clear();
     subscribers_.clear();
     subscribers_.reserve(topics_.size());
 
@@ -96,13 +98,16 @@ bool ZenohAdapterSubscribers::start()
 
         if (!registered)
         {
+            ros_announcements_.clear();
             subscribers_.clear();
             return false;
         }
 #ifdef ZENOH_ROS2_SUPPORT
         if (wire_format_ == WireFormat::Ros2Cdr) {
-            LOG_INFO("TX command subscription created: {} (ros2cdr, {})", topic.key,
-                     deserialization::ros_interface_type(topic.cdr_type));
+            const auto type = deserialization::ros_interface_type(topic.cdr_type);
+            if (auto token = ros2dds::announce(session_, topic.key, type, ros2dds::Endpoint::Subscriber))
+                ros_announcements_.push_back(std::move(*token));
+            LOG_INFO("TX command subscription created: {} (ros2cdr, {})", topic.key, type);
             continue;
         }
 #endif

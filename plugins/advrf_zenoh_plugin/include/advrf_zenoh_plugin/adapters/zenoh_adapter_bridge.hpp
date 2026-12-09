@@ -10,6 +10,7 @@
 #include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
 
 #include "advrf_zenoh_plugin/config/wire_format.hpp"
+#include "advrf_zenoh_plugin/adapters/ros2dds_announcement.hpp"
 #include "advrf_zenoh_plugin/publisher/zenoh_publisher.hpp"
 #include "advrf_zenoh_plugin/serialization/serializer.hpp"
 
@@ -35,8 +36,11 @@ public:
             serializer_.emplace(wire_format_, ros2_message_type);
 
             if (wire_format_ == WireFormat::Ros2Cdr) {
+                const auto type = serialization::ros_interface_type(ros2_message_type);
+                ros_announcement_ = ros2dds::announce(
+                    session, topic_name_, type, ros2dds::Endpoint::Publisher);
                 LOG_INFO("RX state publisher created: {} (ros2cdr, {})", topic_name_,
-                         serialization::ros_interface_type(ros2_message_type));
+                         type);
             } else {
                 LOG_INFO("RX state publisher created: {} (protobuf)", topic_name_);
             }
@@ -106,6 +110,7 @@ public:
 
 private:
     std::optional<ZenohPublisher> publisher_;
+    std::optional<zenoh::LivelinessToken> ros_announcement_;
     std::optional<serialization::Serializer> serializer_;
 
     std::vector<Pdo> messages_;

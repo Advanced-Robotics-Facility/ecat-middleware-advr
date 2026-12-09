@@ -57,6 +57,7 @@ private:
     WireFormat wire_format_;
     std::vector<Topic> topics_;
     std::vector<std::unique_ptr<IZenohSubscriber>> subscribers_;
+    std::vector<zenoh::LivelinessToken> ros_announcements_;
 };
 
 }
