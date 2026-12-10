@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <random>
 #include <string>
 #include <vector>
 #include <zenoh.hxx>
@@ -11,6 +12,7 @@
 
 #include "advrf_zenoh_plugin/config/wire_format.hpp"
 #include "advrf_zenoh_plugin/adapters/ros2dds_announcement.hpp"
+#include "advrf_zenoh_plugin/adapters/rmw_zenoh_protocol.hpp"
 #include "advrf_zenoh_plugin/publisher/zenoh_publisher.hpp"
 #include "advrf_zenoh_plugin/serialization/serializer.hpp"
 
@@ -32,11 +34,23 @@ public:
             topic_name_ = topic_name;
             wire_format_ = wire_format;
 
-            publisher_.emplace(session, topic_name_, encoding_for(wire_format_));
             serializer_.emplace(wire_format_, ros2_message_type);
+            const auto type = serialization::ros_interface_type(ros2_message_type);
+            if (wire_format_ == WireFormat::RmwZenoh) {
+                const rmw_protocol::Endpoint endpoint(topic_name_, type);
+                publisher_.emplace(session, endpoint.key(), encoding_for(wire_format_));
+                ros_announcement_.emplace(endpoint.announce(session, "MP"));
+                rmw_attachment_.resize(33);
+                rmw_attachment_[16] = 16;
+                std::random_device random;
+                std::generate(rmw_attachment_.begin() + 17, rmw_attachment_.end(),
+                    [&] { return static_cast<std::uint8_t>(random()); });
+                LOG_INFO("RX state publisher created: /{} (rmw_zenoh, {})", endpoint.name, type);
+                return true;
+            }
+            publisher_.emplace(session, topic_name_, encoding_for(wire_format_));
 
             if (wire_format_ == WireFormat::Ros2Cdr) {
-                const auto type = serialization::ros_interface_type(ros2_message_type);
                 ros_announcement_ = ros2dds::announce(
                     session, topic_name_, type, ros2dds::Endpoint::Publisher);
                 LOG_INFO("RX state publisher created: {} (ros2cdr, {})", topic_name_,
@@ -67,7 +81,7 @@ public:
     void consume(const Pdo& pdo) override
     {
         messages_.push_back(pdo);
-        if (wire_format_ == WireFormat::Ros2Cdr && pdo.has_header() &&
+        if (wire_format_ != WireFormat::Protobuf && pdo.has_header() &&
             pdo.header().has_index() && pdo.header().index() >= 0) {
             const auto name = id_to_name_.find(pdo.header().index());
             if (name != id_to_name_.end())
@@ -80,7 +94,7 @@ public:
         if (!valid || !publisher_ || !serializer_ || messages_.empty())
             return;
 
-        if (wire_format_ == WireFormat::Ros2Cdr) {
+        if (wire_format_ != WireFormat::Protobuf) {
             std::vector<std::uint8_t> payload;
 
             if (!serializer_->serialize_cycle(messages_, payload)) {
@@ -88,7 +102,13 @@ public:
                 return;
             }
 
-            if (!publisher_->publish(std::move(payload))) {
+            zenoh::Publisher::PutOptions options;
+            if (wire_format_ == WireFormat::RmwZenoh) {
+                rmw_protocol::write_u64(rmw_attachment_, 0, ++sequence_);
+                rmw_protocol::stamp(rmw_attachment_);
+                options.attachment.emplace(rmw_attachment_);
+            }
+            if (!publisher_->publish(std::move(payload), std::move(options))) {
                 LOG_ERROR("Failed to write Zenoh topic '{}'.", topic_name_);
             }
             return;
@@ -112,6 +132,8 @@ private:
     std::optional<ZenohPublisher> publisher_;
     std::optional<zenoh::LivelinessToken> ros_announcement_;
     std::optional<serialization::Serializer> serializer_;
+    std::vector<std::uint8_t> rmw_attachment_;
+    std::uint64_t sequence_ = 0;
 
     std::vector<Pdo> messages_;
 

@@ -60,10 +60,21 @@ malformed files fail startup before shared-memory discovery or middleware entity
 creation. Inactive transport sections are not interpreted: Zenoh does not need a
 valid DDS configuration, and DDS plugins do not need a valid Zenoh configuration.
 
-Zenoh defaults to ``protobuf``. ``ros2cdr`` requires a build with
+Zenoh defaults to ``protobuf``. ``ros2cdr`` and ``rmw_zenoh`` require a build with
 ``ZENOH_ROS2_SUPPORT=ON``. ``session_config`` refers to a native Zenoh JSON5 file;
 relative YAML references resolve against the middleware YAML's directory.
 The plugin validates the native session file before starting discovery.
+
+Select ``wire_format: rmw_zenoh`` for direct interoperability with
+``rmw_zenoh_cpp`` on ROS 2 Jazzy. Connect the plugin's native Zenoh session
+and the ROS 2 clients to the same Zenoh router and set the same
+``ROS_DOMAIN_ID`` in both environments. Use the middleware Zenoh runtime
+for the plugin and the ROS distribution's Zenoh runtime for ROS processes.
+ROS names omit the DDS prefixes, for example
+``/advrf/miranda/rx/joint_states`` and ``/advrf/miranda/replCmd``.
+This mode uses fixed reliable, volatile QoS. The bridge-facing ``ros2cdr``
+mode is still available.
+
 FastDDS and CycloneDDS retain their native library configuration mechanisms;
 additional native YAML options should be added to their plugin-owned
 ``config/plugin_config.hpp``, not to core.

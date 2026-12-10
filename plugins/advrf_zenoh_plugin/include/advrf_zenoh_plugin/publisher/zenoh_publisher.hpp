@@ -23,10 +23,10 @@ public:
 
     }
 
-    bool publish(std::vector<std::uint8_t> payload)
+    bool publish(std::vector<std::uint8_t> payload, zenoh::Publisher::PutOptions options = {})
     {
         try {
-            publisher_.put(zenoh::Bytes(std::move(payload)));
+            publisher_.put(zenoh::Bytes(std::move(payload)), std::move(options));
             return true;
         } catch (const zenoh::ZException& error) {
             LOG_ERROR("Failed to publish Zenoh topic_name '{}': {}", publisher_.get_keyexpr().as_string_view(), error.what());

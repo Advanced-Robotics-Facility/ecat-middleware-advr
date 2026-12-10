@@ -24,10 +24,14 @@ int main() {
         validate(cfg);
         require(cfg.common.runtime.rate_publishers == 1000, "common defaults");
         expect_error([] { parse_wire_format("invalid"); }, "zenoh.wire_format");
+        cfg.transport.wire_format = parse_wire_format("rmw_zenoh");
+        require(cfg.transport.wire_format == WireFormat::RmwZenoh, "direct RMW Zenoh format");
 #ifndef ZENOH_ROS2_SUPPORT
+        expect_error([&] { validate(cfg); }, "ZENOH_ROS2_SUPPORT");
         cfg.transport.wire_format = WireFormat::Ros2Cdr;
         expect_error([&] { validate(cfg); }, "ZENOH_ROS2_SUPPORT");
 #else
+        validate(cfg);
         require(parse_wire_format("ros2cdr") == WireFormat::Ros2Cdr, "supported CDR format");
 #endif
         std::cout << "Zenoh configuration tests passed\n";

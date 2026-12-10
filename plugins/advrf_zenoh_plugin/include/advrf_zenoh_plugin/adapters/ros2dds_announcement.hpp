@@ -83,7 +83,7 @@ inline std::optional<zenoh::LivelinessToken> announce(
         escape(key) + "/" + escape(type) + "/:0:0:0,5:typehash=" + std::string(hash) + ";";
     try {
         auto token = session.liveliness_declare_token(zenoh::KeyExpr(token_key));
-        LOG_INFO("Announced {} endpoint to ROS 2 DDS bridge: {} ({})",
+        LOG_DEBUG("Announced {} endpoint to ROS 2 DDS bridge: {} ({})",
                  endpoint == Endpoint::Publisher ? "RX" : "TX", key, type);
         return token;
     } catch (const zenoh::ZException& error) {

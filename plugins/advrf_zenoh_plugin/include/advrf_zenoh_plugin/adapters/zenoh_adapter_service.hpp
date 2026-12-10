@@ -10,6 +10,7 @@
 #include <advrf_middleware_core/config/config_topics.hpp>
 
 #include "advrf_zenoh_plugin/config/wire_format.hpp"
+#include "advrf_zenoh_plugin/adapters/rmw_zenoh_protocol.hpp"
 
 namespace advrf::zenoh_plugin {
 
@@ -30,10 +31,12 @@ private:
 
     zenoh::Session& session_;
     WireFormat format_;
+    std::optional<rmw_protocol::Endpoint> rmw_endpoint_;
     zenoh::KeyExpr key_;
     std::mutex mutex_;
     std::deque<zenoh::Query> pending_;
     std::optional<zenoh::Queryable<void>> queryable_;
+    std::optional<zenoh::LivelinessToken> ros_announcement_;
 };
 
 } // namespace advrf::zenoh_plugin

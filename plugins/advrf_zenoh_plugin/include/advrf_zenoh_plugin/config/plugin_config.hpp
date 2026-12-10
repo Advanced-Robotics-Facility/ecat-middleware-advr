@@ -11,7 +11,8 @@ inline WireFormat parse_wire_format(const std::string& text) {
     using advrf::middleware::config::ConfigError;
     if (text == "protobuf") return WireFormat::Protobuf;
     if (text == "ros2cdr") return WireFormat::Ros2Cdr;
-    throw ConfigError("zenoh.wire_format: expected protobuf or ros2cdr");
+    if (text == "rmw_zenoh") return WireFormat::RmwZenoh;
+    throw ConfigError("zenoh.wire_format: expected protobuf, ros2cdr or rmw_zenoh");
 }
 struct ZenohConfig {
     std::filesystem::path session_config;
@@ -41,8 +42,8 @@ inline void validate(const PluginConfig& cfg) {
     if (cfg.common.runtime.rate_service == 0)
         throw advrf::middleware::config::ConfigError("runtime.service_hz: Zenoh requires a positive rate");
 #ifndef ZENOH_ROS2_SUPPORT
-    if (cfg.transport.wire_format == WireFormat::Ros2Cdr)
-        throw advrf::middleware::config::ConfigError("zenoh.wire_format: ros2cdr requires ZENOH_ROS2_SUPPORT=ON");
+    if (cfg.transport.wire_format != WireFormat::Protobuf)
+        throw advrf::middleware::config::ConfigError("zenoh.wire_format: CDR requires ZENOH_ROS2_SUPPORT=ON");
 #endif
     if (!cfg.transport.session_config.empty() && !std::filesystem::is_regular_file(cfg.transport.session_config))
         throw advrf::middleware::config::ConfigError("zenoh.session_config: file does not exist: " + cfg.transport.session_config.string());

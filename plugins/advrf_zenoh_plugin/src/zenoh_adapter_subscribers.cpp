@@ -4,6 +4,7 @@
 
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_subscribers.hpp"
 #include "advrf_zenoh_plugin/adapters/ros2dds_announcement.hpp"
+#include "advrf_zenoh_plugin/adapters/rmw_zenoh_protocol.hpp"
 
 namespace advrf::zenoh_plugin
 {
@@ -103,6 +104,8 @@ bool ZenohAdapterSubscribers::start()
             return false;
         }
 #ifdef ZENOH_ROS2_SUPPORT
+        if (wire_format_ == WireFormat::RmwZenoh)
+            continue;
         if (wire_format_ == WireFormat::Ros2Cdr) {
             const auto type = deserialization::ros_interface_type(topic.cdr_type);
             if (auto token = ros2dds::announce(session_, topic.key, type, ros2dds::Endpoint::Subscriber))
@@ -145,9 +148,14 @@ bool ZenohAdapterSubscribers::register_cdr_subscriber(const Topic& topic)
     {
         using Commands = std::vector<Pdo>;
         const deserialization::Ros2CdrDeserializer decoder(topic.cdr_type);
+        const auto type = deserialization::ros_interface_type(topic.cdr_type);
+        const bool direct = wire_format_ == WireFormat::RmwZenoh;
+        const auto endpoint = direct
+            ? std::optional<rmw_protocol::Endpoint>(std::in_place, topic.key, type)
+            : std::nullopt;
 
         subscribers_.emplace_back(std::make_unique<ZenohSubscriber<Commands>>(
-            session_, topic.key,
+            session_, endpoint ? endpoint->key() : topic.key,
             [this, topic](const Commands& commands)
             {
                 for (const auto& pdo : commands)
@@ -160,6 +168,10 @@ bool ZenohAdapterSubscribers::register_cdr_subscriber(const Topic& topic)
                 return decoder.deserialize_cycle(payload, commands, &devices_);
             }));
 
+        if (endpoint) {
+            ros_announcements_.push_back(endpoint->announce(session_, "MS"));
+            LOG_INFO("TX command subscription created: /{} (rmw_zenoh, {})", endpoint->name, type);
+        }
         return true;
     }
     catch (const zenoh::ZException& error)

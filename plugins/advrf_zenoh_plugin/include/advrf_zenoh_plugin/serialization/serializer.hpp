@@ -19,7 +19,7 @@ public:
         , ros2_(ros2_message_type)
     {
 #ifndef ZENOH_ROS2_SUPPORT
-        if (wire_format_ == WireFormat::Ros2Cdr)
+        if (wire_format_ != WireFormat::Protobuf)
             throw std::runtime_error("ROS 2 CDR support was not compiled in.");
 #endif
     }
@@ -42,7 +42,7 @@ public:
         std::vector<std::uint8_t>& payload) const
     {
 #ifdef ZENOH_ROS2_SUPPORT
-        if (wire_format_ == WireFormat::Ros2Cdr)
+        if (wire_format_ != WireFormat::Protobuf)
             return ros2_.serialize_cycle(messages, payload);
 #else
         (void)messages;

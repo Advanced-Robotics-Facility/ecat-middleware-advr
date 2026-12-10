@@ -16,6 +16,7 @@
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_publishers.hpp"
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_subscribers.hpp"
 #include "advrf_zenoh_plugin/adapters/zenoh_adapter_service.hpp"
+#include "advrf_zenoh_plugin/adapters/rmw_zenoh_protocol.hpp"
 #include "advrf_zenoh_plugin/config/plugin_config.hpp"
 
 namespace 
@@ -71,7 +72,7 @@ int main(int argc, char** argv)
         const auto options = parse_args(argc, argv);
         if (options.common.help) {
             std::cout << "Usage: zenoh_plugin [OPTIONS]\n" << common_options_help()
-                      << "  --wire-format <FORMAT>  protobuf or ros2cdr\n"
+                      << "  --wire-format <FORMAT>  protobuf, ros2cdr or rmw_zenoh (Jazzy)\n"
                       << "  --zenoh-config <PATH>   Override Zenoh JSON5 configuration\n";
             return 0;
         }
@@ -94,6 +95,9 @@ int main(int argc, char** argv)
         
         // Create Adapters
         auto session = zenoh::Session::open(std::move(session_config));
+        std::optional<zenoh::LivelinessToken> ros_node;
+        if (config.transport.wire_format == advrf::zenoh_plugin::WireFormat::RmwZenoh)
+            ros_node.emplace(advrf::zenoh_plugin::rmw_protocol::announce_node(session));
 
         auto publishers = std::make_shared<advrf::zenoh_plugin::ZenohAdapterPublishers>();
         if (!publishers->init(topics, robot, devices, session, config.transport.wire_format))

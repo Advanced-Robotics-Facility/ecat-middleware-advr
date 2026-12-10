@@ -15,7 +15,11 @@ ZenohAdapterService::ZenohAdapterService(
     zenoh::Session& session, WireFormat format,
     advrf::middleware::adapters::service::ServiceConfig config)
     : AdapterServiceServer(std::move(config)), session_(session), format_(format),
-      key_(topics.service.request())
+      rmw_endpoint_(format == WireFormat::RmwZenoh
+          ? std::optional<rmw_protocol::Endpoint>(std::in_place, topics.service.request(),
+                                                rmw_protocol::service_type, true)
+          : std::nullopt),
+      key_(rmw_endpoint_ ? rmw_endpoint_->key() : topics.service.request())
 {}
 
 ZenohAdapterService::~ZenohAdapterService() { close(); }
@@ -25,8 +29,13 @@ bool ZenohAdapterService::start()
     if (!AdapterServiceServer::start())
         return false;
     try {
+        zenoh::Session::QueryableOptions options;
+        options.complete = format_ == WireFormat::RmwZenoh;
         queryable_.emplace(session_.declare_queryable(key_,
-            [this](const zenoh::Query& query) { receive(query); }, zenoh::closures::none));
+            [this](const zenoh::Query& query) { receive(query); },
+            zenoh::closures::none, std::move(options)));
+        if (rmw_endpoint_)
+            ros_announcement_.emplace(rmw_endpoint_->announce(session_, "SS"));
         return true;
     } catch (const zenoh::ZException& error) {
         LOG_ERROR("Failed to declare Zenoh command service: {}", error.what());
@@ -37,6 +46,7 @@ bool ZenohAdapterService::start()
 
 void ZenohAdapterService::close()
 {
+    ros_announcement_.reset();
     queryable_.reset();
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -104,7 +114,21 @@ void ZenohAdapterService::reply(const zenoh::Query& query)
     }
 #ifdef ZENOH_ROS2_SUPPORT
     advrf_ros2_interfaces::srv::dds_::ReplCmd_Request_ cdr_request;
-    if (!deserialization::ros2cdr::deserialize_idl(bytes, cdr_request)) {
+    const bool direct = format_ == WireFormat::RmwZenoh;
+    std::vector<std::uint8_t> attachment;
+    if (direct) {
+        const auto metadata = query.get_attachment();
+        if (metadata)
+            attachment = metadata->get().as_vector();
+        if (attachment.size() != 33 || attachment[16] != 16) {
+            query.reply_err(zenoh::Bytes("Invalid rmw_zenoh request metadata"));
+            return;
+        }
+    }
+    const auto decoded = direct
+        ? deserialization::ros2cdr::deserialize_idl(bytes, cdr_request.request())
+        : deserialization::ros2cdr::deserialize_idl(bytes, cdr_request);
+    if (!decoded) {
         query.reply_err(zenoh::Bytes("Invalid EtherCAT CDR command"));
         return;
     }
@@ -115,6 +139,23 @@ void ZenohAdapterService::reply(const zenoh::Query& query)
     }
     advrf_ros2_interfaces::srv::dds_::ReplCmd_Response_ response;
     advrf::dds_common::convert::dds::from_protobuf(process_request(request), response);
+    if (direct) {
+        // Native ROS 2 CDR carries the .srv response fields only. Its correlation
+        // header lives in the Zenoh attachment, outside the serialized payload.
+        eprosima::fastcdr::FastBuffer buffer;
+        eprosima::fastcdr::Cdr cdr(buffer, eprosima::fastcdr::Cdr::DEFAULT_ENDIAN,
+                                  eprosima::fastcdr::CdrVersion::XCDRv1);
+        cdr.serialize_encapsulation();
+        eprosima::fastcdr::serialize(cdr, response.header());
+        cdr << response.type() << response.success() << response.msg() << response.pdo();
+        const auto* data = reinterpret_cast<const std::uint8_t*>(buffer.getBuffer());
+        zenoh::Query::ReplyOptions options;
+        rmw_protocol::stamp(attachment);
+        options.attachment.emplace(std::move(attachment));
+        query.reply(key_, zenoh::Bytes(std::vector<std::uint8_t>(
+            data, data + cdr.get_serialized_data_length())), std::move(options));
+        return;
+    }
     response.request_id() = cdr_request.request_id();
     std::vector<std::uint8_t> encoded;
     if (!serialization::ros2cdr::serialize_idl(response, encoded)) {

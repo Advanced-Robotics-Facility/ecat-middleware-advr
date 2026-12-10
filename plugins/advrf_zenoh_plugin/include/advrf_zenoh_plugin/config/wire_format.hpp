@@ -9,6 +9,7 @@ enum class WireFormat
 {
     Protobuf,
     Ros2Cdr,
+    RmwZenoh,
 };
 
 inline zenoh::Encoding encoding_for(WireFormat wire_format)
@@ -19,6 +20,7 @@ inline zenoh::Encoding encoding_for(WireFormat wire_format)
             return zenoh::Encoding::Predefined::application_protobuf();
 
         case WireFormat::Ros2Cdr:
+        case WireFormat::RmwZenoh:
             return zenoh::Encoding::Predefined::application_cdr();
     }
 
