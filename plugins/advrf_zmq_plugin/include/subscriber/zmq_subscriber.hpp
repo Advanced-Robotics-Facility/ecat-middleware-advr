@@ -34,55 +34,72 @@ public:
 
         zmq::message_t identity_frame;
         zmq::message_t slave_id_frame;
+        zmq::message_t payload_size_frame;
         zmq::message_t payload_frame;
 
         try {
-            // Blocks without busy-spinning.
-            const auto identity_result = _socket.recv(identity_frame,zmq::recv_flags::none);
+            // Receive the ROUTER identity frame first, blocks without busy-spinning.
+            if (!_socket.recv(identity_frame, zmq::recv_flags::none))
+                return;
+            if (!identity_frame.more())
+                return;
 
-            // Timeout, if rcvtimeo is configured.
-            if (!identity_result) {
+            // Slave ID list.
+            if (!_socket.recv(slave_id_frame, zmq::recv_flags::none))
+                return;
+            if (!slave_id_frame.more() ||
+                slave_id_frame.size() == 0 ||
+                slave_id_frame.size() % sizeof(std::uint32_t) != 0)
+                return;
+
+            // Payload size list
+            if (!_socket.recv(payload_size_frame, zmq::recv_flags::none))
+                return;
+            if (!payload_size_frame.more() ||
+                payload_size_frame.size() == 0 ||
+                payload_size_frame.size() % sizeof(std::uint32_t) != 0)
+                return;
+
+            // Payload list
+            if (!_socket.recv(payload_frame, zmq::recv_flags::none))
+                return;
+            if (payload_frame.more())
+                return; // expected exactly three frames
+
+            const auto id_count = slave_id_frame.size() / sizeof(std::uint32_t);
+            std::vector<std::uint32_t> slave_ids(id_count);
+            std::memcpy(slave_ids.data(),slave_id_frame.data(),slave_id_frame.size());
+
+            const auto payload_size_count = payload_size_frame.size() / sizeof(std::uint32_t);
+            std::vector<std::uint32_t> payload_sizes(payload_size_count);
+            std::memcpy(payload_sizes.data(),payload_size_frame.data(),payload_size_frame.size());
+
+            if(payload_sizes.size() != slave_ids.size()){
                 return;
             }
 
-            if (!identity_frame.more()) {
-                return;
+            std::vector<std::uint8_t> payload_v(payload_frame.size());
+            std::memcpy(payload_v.data(), payload_frame.data(), payload_frame.size());
+
+            std::size_t offset = 0;
+
+            for (std::size_t i = 0; i < slave_ids.size(); ++i) {
+
+                const std::size_t frame_size = payload_sizes[i];
+
+                if (frame_size == 0 || frame_size > payload_v.size() - offset)
+                    return;
+
+                const int ret = push(slave_ids[i], payload_v.data() + offset, frame_size);
+                if (ret <= 0)
+                    return;
+
+                offset += frame_size;
             }
-
-            if (!_socket.recv(slave_id_frame,zmq::recv_flags::none)) {
-                return;
-            }
-
-            if (!slave_id_frame.more()) {
-                return;
-            }
-
-            if (!_socket.recv(payload_frame,zmq::recv_flags::none)) {
-                return;
-            }
-
-            int32_t slave_id{0};
-
-            const auto* first =static_cast<const char*>(slave_id_frame.data());
-            const auto* last = first + slave_id_frame.size();
-
-            const auto result = std::from_chars(first, last, slave_id);
-
-            if (result.ec != std::errc{} || result.ptr != last || slave_id == 0) {
-                return;
-            }
-
-            const int ret = push(
-                slave_id,
-                payload_frame.data(),
-                payload_frame.size()
-            );
-
         }
         catch (const zmq::error_t& error) {
             std::cerr << "Router receive error: "<< error.what() << '\n';
         }
-
     }
 
 private:
