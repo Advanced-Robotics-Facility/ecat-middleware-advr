@@ -31,47 +31,56 @@ public:
 
 private:
 
-    void begin_cycle() {};
-    void consume(const advrf::middleware::pdo::Pdo &pdo) {};
-    void end_cycle(bool valid) {};
+    void begin_cycle() {}
+    void consume(const advrf::middleware::pdo::Pdo &pdo) {}
+    void end_cycle(bool valid)
+    {
+        if(valid){
+            if (_socket && !_slave_id_v.empty() &&
+                _slave_id_v.size() == _payload_size_v.size() &&
+                !_payload_v.empty()){
+
+                const auto more =
+                    zmq::send_flags::sndmore | zmq::send_flags::dontwait;
+
+                const std::size_t id_bytes =
+                    _slave_id_v.size() * sizeof(std::uint32_t);
+
+                
+                const std::size_t size_bytes =
+                    _payload_size_v.size() * sizeof(std::uint32_t);
+
+                if(_socket->send(zmq::buffer(_slave_id_v.data(), id_bytes), more)){
+                    if(_socket->send(zmq::buffer(_payload_size_v.data(), size_bytes), more)){
+                        _socket->send(
+                            zmq::buffer(_payload_v.data(), _payload_v.size()),
+                            zmq::send_flags::dontwait).has_value();
+                    }
+                }
+            }
+        }
+        
+        _slave_id_v.clear();
+        _payload_size_v.clear();
+        _payload_v.clear();
+    }
+
     void consume_raw(const uint32_t& id,const uint8_t* buf,const uint32_t& size) override
     {
-        //std::cout << id << "  " << size << std::endl;
         if (size > PROTO_MAX_BYTES || (size > 0 && buf == nullptr)) {
             return;
         }
 
-        const std::string topic = std::to_string(id);
-        const std::size_t payload_size = size;
-
-        zmq::message_t topic_frame(topic.data(),topic.size());
-
-        zmq::message_t payload_frame(buf, payload_size);
-
-
-        const auto topic_result = _socket->send(
-            topic_frame,
-            zmq::send_flags::sndmore | 
-            zmq::send_flags::dontwait
-        );
-
-        if (!topic_result) {
-            ++_dropped_messages;
-            return;
-        }
-
-        const auto payload_result = _socket->send(
-            payload_frame,
-            zmq::send_flags::dontwait
-        );
-
-        if (!payload_result) {
-            ++_dropped_messages;
-        }
+        _slave_id_v.push_back(id);
+        _payload_size_v.push_back(static_cast<std::uint32_t>(size));
+        _payload_v.insert(_payload_v.end(), buf, buf + size);
     }
 
     std::unique_ptr<zmq::socket_t> _socket;
     std::uint64_t _dropped_messages{0};
+    std::vector<std::uint32_t> _slave_id_v;
+    std::vector<std::uint32_t> _payload_size_v;
+    std::vector<std::uint8_t>  _payload_v;
 };
 
 class ZmqPublisherManager : 
