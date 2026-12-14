@@ -89,10 +89,10 @@ int main(int argc, char** argv)
         ConfigTopics topics({robot.ns, robot.robot_name});
 
         // Scan Devices
-        LOG_INFO("Devices scan: {} ms", config.common.discovery.scan_duration_ms);
-        const auto devices = advrf::middleware::plugin::scan_devices(robot, std::chrono::milliseconds(config.common.discovery.scan_duration_ms));
-        LOG_INFO("Devices count: {}", devices.size());
-        
+        advrf::middleware::ecat::EcatDiscover discover;
+        auto ecat_map = discover.scan(SHM_NRT_RX_PDO, std::chrono::milliseconds(config.common.discovery.scan_duration_ms));
+        LOG_INFO("Devices count: {}, scan duration: {} ms", ecat_map.size(), config.common.discovery.scan_duration_ms);
+
         // Create Adapters
         auto session = zenoh::Session::open(std::move(session_config));
         std::optional<zenoh::LivelinessToken> ros_node;
@@ -100,11 +100,11 @@ int main(int argc, char** argv)
             ros_node.emplace(advrf::zenoh_plugin::rmw_protocol::announce_node(session));
 
         auto publishers = std::make_shared<advrf::zenoh_plugin::ZenohAdapterPublishers>();
-        if (!publishers->init(topics, robot, devices, session, config.transport.wire_format))
+        if (!publishers->init(topics, robot, ecat_map, session, config.transport.wire_format))
             throw std::runtime_error("Failed to initialize Zenoh publishers");
         
         auto subscribers = std::make_shared<advrf::zenoh_plugin::ZenohAdapterSubscribers>(
-            topics, devices, session, config.transport.wire_format);
+            topics, ecat_map, session, config.transport.wire_format);
         
         auto service = std::make_shared<advrf::zenoh_plugin::ZenohAdapterService>(
             topics, session, config.transport.wire_format, config.transport.service);
@@ -116,7 +116,7 @@ int main(int argc, char** argv)
             advrf::middleware::watchdog::actions::warn_timeout(), 
             advrf::middleware::watchdog::options::Repeat::Yes);
         command_watchdog->register_action(std::chrono::milliseconds(100),
-            advrf::middleware::watchdog::actions::stop_motors(devices, service, command_watchdog),
+            advrf::middleware::watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
             advrf::middleware::watchdog::options::Repeat::No,
             advrf::middleware::watchdog::options::ActionMode::Terminal);
 

@@ -99,6 +99,14 @@ public:
     return ecat_map;
   }
 
+  EcatMap scan(const std::string &shm_name, std::chrono::steady_clock::duration duration) {
+    if (!start(shm_name)) {
+      LOG_ERROR("Failed to start discovery with shared memory '{}'", shm_name);
+      return {};
+    }
+    return scan(duration);
+  }
+
   /// Return whether the shared-memory connection is usable.
   bool is_ok() const {
     return client_transport().rx_is_ok();

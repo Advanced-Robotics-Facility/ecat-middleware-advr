@@ -56,11 +56,12 @@ int main(int argc, char** argv)
         auto service = std::make_shared<ZmqService>(context,"tcp://*:5555");
         
         advrf::middleware::ecat::EcatDiscover discover;
-        auto ecat_map = discover.scan(std::chrono::milliseconds(100));
+        auto ecat_map = discover.scan(SHM_NRT_RX_PDO, std::chrono::milliseconds(100));
 
-        // 10ms -> warning delay
         namespace watchdog = advrf::middleware::watchdog;
+        // 10ms warning
         command_watchdog->register_action(std::chrono::milliseconds(10), watchdog::actions::warn_timeout(), watchdog::options::Repeat::Yes);
+        // 100ms stop motors
         command_watchdog->register_action(std::chrono::milliseconds(100),
                                   watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
                                   watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);

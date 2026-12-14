@@ -37,18 +37,20 @@ int main(int argc, char** argv)
         ConfigTopics topics({robot.ns, robot.robot_name});
 
         // scan devices 
-        LOG_INFO("Devices scan: {} ms", config.common.discovery.scan_duration_ms);
-        auto devices = setup::scan_devices(robot, std::chrono::milliseconds(config.common.discovery.scan_duration_ms));
-        LOG_INFO("Devices count: {}", devices.size());
+        advrf::middleware::ecat::EcatDiscover discover;
+        auto ecat_map = discover.scan(SHM_NRT_RX_PDO, 
+                        std::chrono::milliseconds(config.common.discovery.scan_duration_ms));
+           LOG_INFO("Devices count: {}, scan duration: {} ms", ecat_map.size(), config.common.discovery.scan_duration_ms);
+
 
         // create adapters
         DdsParticipants participants(config.dds.domain_id);
         auto publishers = std::make_shared<DDSAdapterPublishers>();
-        if (!publishers->init(topics, robot, devices, participants.publisher(), config.dds))
+        if (!publishers->init(topics, robot, ecat_map, participants.publisher(), config.dds))
             throw std::runtime_error("Failed to initialize DDS publishers");
 
         auto subscribers = std::make_shared<DDSAdapterSubscribers>();
-        if (!subscribers->init(topics, robot, devices, participants.subscriber(), config.dds))
+        if (!subscribers->init(topics, robot, ecat_map, participants.subscriber(), config.dds))
             throw std::runtime_error("Failed to initialize DDS subscribers");
 
         auto service = std::make_shared<DDSAdapterService>(topics, robot, participants.service(), config.dds);
@@ -58,7 +60,7 @@ int main(int argc, char** argv)
         subscribers->set_command_watchdog(command_watchdog);
         command_watchdog->register_action(std::chrono::milliseconds(10),watchdog::actions::warn_timeout(), watchdog::options::Repeat::Yes);
         command_watchdog->register_action(std::chrono::milliseconds(100),
-            watchdog::actions::stop_motors(devices, service, command_watchdog),
+            watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
             watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
 
         // setup plugin
