@@ -18,6 +18,7 @@ namespace advrf::middleware::adapters::service
 {
 enum class ServiceTransport { Zmq, Shm };
 
+
 struct ServiceConfig {
     ServiceTransport transport{ServiceTransport::Zmq};
     std::string command_uri{"tcp://127.0.0.1:5555"};
@@ -58,6 +59,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
             if (!context_) return reply;
             void* socket = zmq_socket(context_, ZMQ_REQ);
             if (!socket) return reply;
+            
             const int timeout = static_cast<int>(config_.timeout_ms);
             const int linger = 0;
             zmq_setsockopt(socket, ZMQ_LINGER, &linger, sizeof(linger));
@@ -66,6 +68,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
             std::string payload;
             const char* kind = request.type() == iit::advrf::ECAT_MASTER_CMD ||
                             request.type() == iit::advrf::FOE_MASTER ? "MASTER_CMD" : "ESC_CMD";
+           
             if (request.SerializeToString(&payload) && zmq_connect(socket, config_.command_uri.c_str()) == 0 &&
                 zmq_send(socket, payload.data(), payload.size(), ZMQ_SNDMORE) >= 0 &&
                 zmq_send(socket, kind, std::strlen(kind), 0) >= 0) {
@@ -79,14 +82,15 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
                 zmq_msg_close(&message);
             }
             zmq_close(socket);
+            
             return reply;
         }
     public:
         template <typename Proto> bool push_request(Proto request) {
-            return client_transport().push_request(request);
+            return client_transport().push_request(request) > 0;
         }
         template <typename Proto> bool try_pop_reply(Proto &reply) {
-            return client_transport().pop_reply(reply);
+            return client_transport().pop_reply(reply) > 0;
         }
        
         iit::advrf::Cmd_reply stop_motor(uint32_t id) {
@@ -106,6 +110,7 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
             reply.set_type(iit::advrf::Cmd_reply::NACK);
             reply.set_cmd_type(request.type());
             reply.set_msg("Command service unavailable");
+            
             if (service_uncertain_) {
                 const bool stop = request.type() == iit::advrf::CTRL_CMD && request.has_ctrl_cmd() &&
                     request.ctrl_cmd().type() == iit::advrf::Ctrl_cmd::CTRL_CMD_STOP;
@@ -115,9 +120,12 @@ class AdapterServiceServer : public advrf::middleware::adapters::AdapterBase {
                 } else reply.set_msg("Service reply timed out earlier; restart required");
                 return reply;
             }
-            if (!push_request(request)) return reply;
-            if (!try_pop_reply(reply)) {
-              
+
+            if (!push_request(request)){
+                return reply;
+            }
+            
+            if (!try_pop_reply(reply)) {  
                 service_uncertain_ = true;
                 reply.set_type(iit::advrf::Cmd_reply::NACK);
                 reply.set_cmd_type(request.type());
