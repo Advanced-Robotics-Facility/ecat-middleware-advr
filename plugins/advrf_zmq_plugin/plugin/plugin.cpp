@@ -56,7 +56,9 @@ int main(int argc, char** argv)
         auto service = std::make_shared<ZmqService>(context,"tcp://*:5555");
         
         advrf::middleware::ecat::EcatDiscover discover;
-        auto ecat_map = discover.scan(SHM_NRT_RX_PDO, std::chrono::milliseconds(100));
+        auto ecat_map = discover.scan(SHM_NRT_RX_PDO, 
+                        std::chrono::milliseconds(200));
+        LOG_INFO("Devices count: {}, scan duration: {} ms", ecat_map.size(), 200);
 
         namespace watchdog = advrf::middleware::watchdog;
         // 10ms warning
