@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 #include <shm_types.hpp>
 #include <shm_utils.hpp>
 
@@ -30,7 +30,7 @@ namespace advrf::middleware::adapters::message {
 class AdapterPublishers : public advrf::middleware::adapters::AdapterBase {
 public:
   /// Maximum supported EtherCAT ID.
-  static constexpr std::size_t MaxEcatIds = 256;
+  static constexpr std::size_t MaxEcatIds = 500;
 
   /**
    * @brief Cached PDO associated with one EtherCAT ID.

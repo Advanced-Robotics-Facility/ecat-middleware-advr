@@ -5,7 +5,7 @@
 #include <thread>
 #include <zenoh.hxx>
 
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 
 namespace {
     volatile std::sig_atomic_t running = 1;

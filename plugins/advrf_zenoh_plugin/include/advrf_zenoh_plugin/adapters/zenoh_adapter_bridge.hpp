@@ -7,7 +7,7 @@
 
 #include <advrf_middleware_core/adapters/adapter_publishers.hpp>
 #include <advrf_middleware_core/utils/log.hpp>
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 
 #include "advrf_zenoh_plugin/config/wire_format.hpp"
 #include "advrf_zenoh_plugin/publisher/zenoh_publisher.hpp"

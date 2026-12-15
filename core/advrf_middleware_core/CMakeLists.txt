@@ -11,8 +11,6 @@ include(CMakePackageConfigHelpers)
 find_package(ecat_master REQUIRED COMPONENTS ecat_core)
 find_package(spdlog REQUIRED)
 find_package(yaml-cpp REQUIRED)
-find_library(ADVRF_ZMQ_LIBRARY NAMES zmq REQUIRED)
-
 # find_package(ecat_master REQUIRED COMPONENTS ecat_master_pb)
 
 add_library(advrf_middleware_core SHARED
@@ -24,20 +22,23 @@ target_compile_features(advrf_middleware_core
         cxx_std_17
 )
 
+get_target_property(ECAT_CORE_INCLUDE_DIRS
+    ecat_master::ecat_core
+    INTERFACE_INCLUDE_DIRECTORIES
+)
+
 target_include_directories(advrf_middleware_core
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+        ${ECAT_CORE_INCLUDE_DIRS}
 )
 
 target_link_libraries(advrf_middleware_core
     PUBLIC
         ecat_master::ecat_master_pb
-        ecat_master::ecat_core
         spdlog::spdlog
-    PRIVATE
-        ${ADVRF_ZMQ_LIBRARY}
-        
+        yaml-cpp::yaml-cpp        
 )
 
 # Shared test headers are available to separately built plugin test packages.

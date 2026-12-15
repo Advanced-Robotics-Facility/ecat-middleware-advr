@@ -7,7 +7,6 @@ target_link_libraries(zenoh_plugin
         advrf_zenoh_plugin
         advrf_middleware_core
         yaml-cpp::yaml-cpp
-
 )
 
 

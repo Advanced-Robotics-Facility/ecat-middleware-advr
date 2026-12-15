@@ -8,7 +8,7 @@
 #include <string>
 #include <utility>
 
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 
 #include "advrf_middleware_core/utils/clock_utils.hpp"
 #include "advrf_middleware_core/utils/log.hpp"

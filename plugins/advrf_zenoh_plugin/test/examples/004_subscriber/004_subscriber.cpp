@@ -12,7 +12,7 @@
 #include <advrf_middleware_core/config/config_topics.hpp>
 #include <advrf_middleware_core/config/robot_config.hpp>
 #include <advrf_middleware_core/utils/ecat_discover.hpp>
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 
 namespace
 {

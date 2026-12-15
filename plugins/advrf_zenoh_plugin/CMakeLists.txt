@@ -16,7 +16,6 @@ include(CMakePackageConfigHelpers)
 find_package(advrf_zenoh_lib REQUIRED)
 find_package(advrf_middleware_core REQUIRED)
 find_package(yaml-cpp REQUIRED)
-find_package(ecat_master REQUIRED COMPONENTS ecat_core)
 
 option(ZENOH_ROS2_SUPPORT
     "Build ROS2 CDR interoperability support"
@@ -66,8 +65,6 @@ target_include_directories(advrf_zenoh_plugin
 target_link_libraries(advrf_zenoh_plugin
     PUBLIC
         advrf_middleware_core
-        ecat_master::ecat_core
-        ecat_master::ecat_master_pb
         zenohcxx::zenohc
 )
 

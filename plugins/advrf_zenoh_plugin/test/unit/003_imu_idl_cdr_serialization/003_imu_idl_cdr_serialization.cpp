@@ -6,7 +6,7 @@
 
 #include <advrf_ros2_interfaces/msg/Imu.hpp>
 #include <advrf_ros2_interfaces/msg/ImuCdrAux.hpp>
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 
 #include "advrf_zenoh_plugin/serialization/ros2cdr.hpp"
 
