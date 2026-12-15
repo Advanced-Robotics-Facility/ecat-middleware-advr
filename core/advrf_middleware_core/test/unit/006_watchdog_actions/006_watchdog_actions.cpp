@@ -36,7 +36,7 @@ void run(int failure, bool include_motors, bool destroy_service = false) {
     auto service = std::make_shared<Service>();
     service->failure = failure;
     auto watchdog = std::make_shared<Watchdog>();
-    watchdog->register_action(100ms, actions::stop_motors(map, service, watchdog), watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+    watchdog->register_action(100ms, actions::stop_motors(map, service, watchdog), watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
     if (destroy_service) service.reset();
     const auto now = Watchdog::Clock::now();
     require(watchdog->push([] { return true; }, now));

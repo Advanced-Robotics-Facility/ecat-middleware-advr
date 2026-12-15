@@ -58,10 +58,10 @@ int main(int argc, char** argv)
         // create watchdog
         auto command_watchdog = std::make_shared<watchdog::CommandWatchdog>();
         subscribers->set_command_watchdog(command_watchdog);
-        command_watchdog->register_action(std::chrono::milliseconds(10),watchdog::actions::warn_timeout(), watchdog::options::Repeat::Yes);
+        command_watchdog->register_action(std::chrono::milliseconds(10),watchdog::actions::warn_timeout(), watchdog::options::Repeat::Periodic);
         command_watchdog->register_action(std::chrono::milliseconds(100),
             watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
-            watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+            watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
 
         // setup plugin
         const auto& runtime = config.common.runtime;

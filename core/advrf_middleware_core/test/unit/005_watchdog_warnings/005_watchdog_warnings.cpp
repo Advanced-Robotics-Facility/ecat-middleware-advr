@@ -9,8 +9,8 @@ int main() {
     Watchdog w;
     int warnings = 0, stops = 0;
     const auto t = Watchdog::Clock::now();
-    w.register_action(10ms, [&](const Watchdog::TimeoutInfo& info) { ++warnings; require(info.timeout == 10ms && info.elapsed >= 10ms); require(w.state() == Watchdog::State::Active); }, watchdog::options::Repeat::Yes);
-    w.register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stops; require(w.state() == Watchdog::State::Fault); }, watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+    w.register_action(10ms, [&](const Watchdog::TimeoutInfo& info) { ++warnings; require(info.timeout == 10ms && info.elapsed >= 10ms); require(w.state() == Watchdog::State::Active); }, watchdog::options::Repeat::Periodic);
+    w.register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stops; require(w.state() == Watchdog::State::Fault); }, watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
     require(w.push([] { return true; }, t));
     w.check(t + 10ms);
     w.check(t + 19ms);
@@ -21,7 +21,7 @@ int main() {
     Watchdog renewed;
     int stale = 0;
     renewed.register_action(10ms, [&](const Watchdog::TimeoutInfo& info) { require(renewed.push([] { return true; }, t + 100ms)); });
-    renewed.register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stale; }, watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+    renewed.register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stale; }, watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
     require(renewed.push([] { return true; }, t));
     renewed.check(t + 100ms);
     require(stale == 0 && renewed.state() == Watchdog::State::Active);

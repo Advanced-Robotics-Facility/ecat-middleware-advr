@@ -60,11 +60,11 @@ int main(int argc, char** argv)
 
         namespace watchdog = advrf::middleware::watchdog;
         // 10ms warning
-        command_watchdog->register_action(std::chrono::milliseconds(10), watchdog::actions::warn_timeout(), watchdog::options::Repeat::Yes);
+        command_watchdog->register_action(std::chrono::milliseconds(10), watchdog::actions::warn_timeout(), watchdog::options::Repeat::Periodic);
         // 100ms stop motors
         command_watchdog->register_action(std::chrono::milliseconds(100),
                                   watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
-                                  watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+                                  watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
 
         advrf::middleware::plugin::PluginExec exec;
         exec.register_timer("zmq_watchdog", command_watchdog->check_period(), [command_watchdog] { command_watchdog->check(); });

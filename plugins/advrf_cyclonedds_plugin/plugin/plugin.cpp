@@ -17,11 +17,10 @@ int main(int argc, char** argv)
 
     using namespace advrf::middleware::config;
     using namespace advrf::cyclonedds_plugin;
-    namespace setup = advrf::middleware::plugin;
     namespace watchdog = advrf::middleware::watchdog;
     
     try {
-        // config
+        // get config
         const auto options = parse_common_options(argc, argv);
         if (options.help) {
             std::cout << "Usage: cyclonedds_plugin [OPTIONS]\n" << common_options_help();
@@ -31,6 +30,8 @@ int main(int argc, char** argv)
         auto config = parse_plugin_config(ConfigFile::load(path));
         options.runtime.apply(config.common.runtime);
         validate(config);
+
+        // apply config
         auto robot = config.common.robot;
         ConfigTopics topics({robot.ns, robot.robot_name});
        
@@ -55,17 +56,14 @@ int main(int argc, char** argv)
         // create watchdog
         auto command_watchdog = std::make_shared<watchdog::CommandWatchdog>();
         subscribers->set_command_watchdog(command_watchdog);
-        command_watchdog->register_action(std::chrono::milliseconds(10),
-            watchdog::actions::warn_timeout(), watchdog::options::Repeat::Yes);
-        command_watchdog->register_action(std::chrono::milliseconds(100),
-            watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
-            watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+        command_watchdog->register_action(std::chrono::milliseconds(10),watchdog::actions::warn_timeout(), watchdog::options::Repeat::Periodic);
+        command_watchdog->register_action(std::chrono::milliseconds(100),watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
+            watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
 
         // setup plugin
         const auto& runtime = config.common.runtime;
         advrf::middleware::plugin::PluginExec exec;
-        exec.register_timer("cyclone_watch", command_watchdog->check_period(),
-                            [command_watchdog] { command_watchdog->check(); });
+        exec.register_timer("cyclone_watch", command_watchdog->check_period(),[command_watchdog] { command_watchdog->check(); });
         exec.register_adapter({"cyclone_pub", publishers, period_from_rate(runtime.rate_publishers)});
         exec.register_adapter({"cyclone_sub", subscribers, period_from_rate(runtime.rate_subscribers)});
         exec.register_adapter({"cyclone_service", service, period_from_rate(runtime.rate_service)});

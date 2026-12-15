@@ -12,8 +12,8 @@
 namespace advrf::middleware::watchdog {
 
 namespace options {
-enum class Repeat { No, Yes };
-enum class ActionMode { Normal, Terminal };
+enum class Repeat { Once, Periodic };
+enum class OnTrigger { KeepActive, EnterFault };
 }
 
 class CommandWatchdog {
@@ -27,12 +27,12 @@ public:
     enum class State { WaitingFirstMessage, Active, Fault };
 
     void register_action(std::chrono::milliseconds timeout, Callback callback,
-                         options::Repeat repeat = options::Repeat::No,
-                         options::ActionMode mode = options::ActionMode::Normal) {
+                         options::Repeat repeat = options::Repeat::Once,
+                         options::OnTrigger on_trigger = options::OnTrigger::KeepActive) {
         if (timeout.count() <= 0 || !callback) throw std::invalid_argument("invalid watchdog action");
         std::lock_guard<std::mutex> lock(mutex_);
         if (state_ != State::WaitingFirstMessage) throw std::logic_error("register actions before monitoring starts");
-        actions_.push_back({timeout, std::move(callback), repeat, mode, std::nullopt});
+        actions_.push_back({timeout, std::move(callback), repeat, on_trigger, std::nullopt});
     }
 
     std::chrono::microseconds check_period() {
@@ -85,9 +85,9 @@ public:
             generation = generation_;
             for (auto& action : actions_) {
                 if (now - last_ < action.timeout ||
-                    (action.last_called && (action.repeat == options::Repeat::No || now - *action.last_called < action.timeout))) continue;
+                    (action.last_called && (action.repeat == options::Repeat::Once || now - *action.last_called < action.timeout))) continue;
                 action.last_called = now;
-                pending.push_back({action.callback, action.mode == options::ActionMode::Terminal, action.timeout, now - last_});
+                pending.push_back({action.callback, action.on_trigger == options::OnTrigger::EnterFault, action.timeout, now - last_});
             }
         }
         for (auto& action : pending) {
@@ -110,7 +110,7 @@ private:
         std::chrono::milliseconds timeout;
         Callback callback;
         options::Repeat repeat;
-        options::ActionMode mode;
+        options::OnTrigger on_trigger;
         std::optional<Clock::time_point> last_called;
     };
     std::mutex mutex_;

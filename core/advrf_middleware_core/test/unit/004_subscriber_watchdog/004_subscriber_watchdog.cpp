@@ -17,7 +17,7 @@ int main() {
     auto forward = [&] { ++sent; return true; };
     TestSubscriber sub;
     auto watchdog = std::make_shared<Watchdog>();
-    watchdog->register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stops; }, watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+    watchdog->register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stops; }, watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
     sub.set_command_watchdog(watchdog);
     require(sub.guarded_push(1, forward));
     require(sub.guarded_push(2, forward));

@@ -8,8 +8,8 @@ void require(bool v) { if (!v) throw std::runtime_error("watchdog test failed");
 int main() {
     Watchdog w;
     int warnings = 0, stops = 0;
-    w.register_action(10ms, [&](const Watchdog::TimeoutInfo& info) { ++warnings; }, watchdog::options::Repeat::Yes);
-    w.register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stops; }, watchdog::options::Repeat::No, watchdog::options::ActionMode::Terminal);
+    w.register_action(10ms, [&](const Watchdog::TimeoutInfo& info) { ++warnings; }, watchdog::options::Repeat::Periodic);
+    w.register_action(100ms, [&](const Watchdog::TimeoutInfo&) { ++stops; }, watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
     const auto t = Watchdog::Clock::now();
     w.check(t + 1s);
     require(warnings == 0 && stops == 0);

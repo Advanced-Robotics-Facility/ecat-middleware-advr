@@ -114,11 +114,11 @@ int main(int argc, char** argv)
         subscribers->set_command_watchdog(command_watchdog);
         command_watchdog->register_action(std::chrono::milliseconds(10),
             advrf::middleware::watchdog::actions::warn_timeout(), 
-            advrf::middleware::watchdog::options::Repeat::Yes);
+            advrf::middleware::watchdog::options::Repeat::Periodic);
         command_watchdog->register_action(std::chrono::milliseconds(100),
             advrf::middleware::watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
-            advrf::middleware::watchdog::options::Repeat::No,
-            advrf::middleware::watchdog::options::ActionMode::Terminal);
+            advrf::middleware::watchdog::options::Repeat::Once,
+            advrf::middleware::watchdog::options::OnTrigger::EnterFault);
 
         // Setup Plugin
         const auto& runtime = config.common.runtime;
