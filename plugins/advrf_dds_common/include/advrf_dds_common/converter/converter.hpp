@@ -3,6 +3,7 @@
 #include <utility>
 #include <vector>
 
+// idl
 #include <advrf_ros2_interfaces/msg/ForceTorque.hpp>
 #include <advrf_ros2_interfaces/msg/Gripper.hpp>
 #include <advrf_ros2_interfaces/msg/Imu.hpp>
@@ -12,15 +13,14 @@
 #include <advrf_ros2_interfaces/msg/Pump.hpp>
 #include <advrf_ros2_interfaces/msg/ReplCmdContent.hpp>
 #include <advrf_ros2_interfaces/msg/Valve.hpp>
-#include <advrf_ros2_interfaces/srv/ReplCmd.hpp>
 #include <builtin_interfaces/msg/Time.hpp>
-#include <protobuf/ecat_pdo.pb.h>
-#include <ecat_master_pb/protobuf/repl_cmd.pb.h>
+#include <advrf_ros2_interfaces/srv/ReplCmd.hpp>
 #include <sensor_msgs/msg/JointState.hpp>
 #include <std_msgs/msg/Header.hpp>
 
-// #include <protobuf/repl_cmd.pb.h>
-// #include <protobuf/ecat_pdo.pb.h>
+// pb
+#include <protobuf/ecat_pdo.pb.h>
+#include <protobuf/repl_cmd.pb.h>
 
 namespace advrf::dds_common::convert::protobuf {
     template<typename DDS_TYPE, typename PROTOBUF_TYPE>
