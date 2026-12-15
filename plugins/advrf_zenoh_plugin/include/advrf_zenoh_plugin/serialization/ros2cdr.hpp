@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
-#include <advrf_middleware_core/utils/ecat_discover.hpp>
+#include <protobuf/ecat_pdo.pb.h>
 
 ///// SERIALIZATION /////
 namespace advrf::zenoh_plugin::serialization

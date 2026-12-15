@@ -16,8 +16,6 @@ find_library(ZeroMQ_LIBRARY
         PATHS ${PC_ZeroMQ_LIBRARY_DIRS}
         )
 
-find_package(ecat_master REQUIRED COMPONENTS ecat_core)
-
 find_package(advrf_zmq_lib REQUIRED)
 find_package(advrf_middleware_core REQUIRED)
 find_package(cppzmq REQUIRED)
@@ -27,7 +25,7 @@ message(STATUS "Configuring zmq plugin")
 # compile zmq_plugin
 add_executable(zmq_plugin
                plugin/plugin.cpp)
-               
+      
 target_include_directories(zmq_plugin
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -36,8 +34,6 @@ target_include_directories(zmq_plugin
 target_link_libraries(zmq_plugin
     PUBLIC
     advrf_middleware_core
-    ecat_master::ecat_core
-    ecat_master::ecat_master_pb
     ${ZeroMQ_LIBRARY}
     )
 

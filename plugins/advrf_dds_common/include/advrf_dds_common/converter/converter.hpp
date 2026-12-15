@@ -14,13 +14,13 @@
 #include <advrf_ros2_interfaces/msg/Valve.hpp>
 #include <advrf_ros2_interfaces/srv/ReplCmd.hpp>
 #include <builtin_interfaces/msg/Time.hpp>
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 #include <ecat_master_pb/protobuf/repl_cmd.pb.h>
 #include <sensor_msgs/msg/JointState.hpp>
 #include <std_msgs/msg/Header.hpp>
 
 // #include <protobuf/repl_cmd.pb.h>
-// #include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+// #include <protobuf/ecat_pdo.pb.h>
 
 namespace advrf::dds_common::convert::protobuf {
     template<typename DDS_TYPE, typename PROTOBUF_TYPE>

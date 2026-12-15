@@ -2,10 +2,7 @@
 #include <algorithm>
 #include <chrono>
 #include <thread>
-#include <stdexcept>
-#include <string>
-#include <unordered_map>
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 #include <shm_types.hpp>
 #include <shm_utils.hpp>
 

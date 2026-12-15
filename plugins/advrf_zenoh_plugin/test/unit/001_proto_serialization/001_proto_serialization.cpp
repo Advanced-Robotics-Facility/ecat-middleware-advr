@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <ecat_master_pb/protobuf/ecat_pdo.pb.h>
+#include <protobuf/ecat_pdo.pb.h>
 
 #include "advrf_zenoh_plugin/serialization/protobuf.hpp"
 

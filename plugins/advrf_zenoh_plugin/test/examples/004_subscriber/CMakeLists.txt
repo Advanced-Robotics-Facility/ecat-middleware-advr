@@ -9,9 +9,6 @@ target_compile_features(004_subscriber
 
 target_link_libraries(004_subscriber
     PRIVATE
-
-        ecat_master::ecat_core
-        ecat_master::ecat_master_pb
         advrf_middleware_core
         zenohcxx::zenohc
 )
