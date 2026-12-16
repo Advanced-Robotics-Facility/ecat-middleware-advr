@@ -1,4 +1,5 @@
 #include <dds/dds.hpp>
+#include <chrono>
 #include <sys/types.h>
 
 #include <advrf_dds_common/converter/converter.hpp>
@@ -27,7 +28,13 @@ ResponseDDS DDSAdapterService::process_request_dds(const RequestDDS& request)
 {
     RequestProtobuf pb_req;
     advrf::dds_common::convert::protobuf::from_dds(request, pb_req);
+    LOG_INFO("Cyclone DDS service: received request type {}", static_cast<int>(pb_req.type()));
+    const auto started = std::chrono::steady_clock::now();
     ResponseProtobuf pb_resp = this->process_request(pb_req);
+    const auto elapsed = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - started).count();
+    LOG_INFO("Cyclone DDS service: request type {} completed in {:.3f} ms, reply type {}, message size {} bytes",
+             static_cast<int>(pb_req.type()), elapsed, static_cast<int>(pb_resp.type()), pb_resp.msg().size());
     ResponseDDS resp;
     advrf::dds_common::convert::dds::from_protobuf(pb_resp, resp);
     resp.request_id() = request.request_id();

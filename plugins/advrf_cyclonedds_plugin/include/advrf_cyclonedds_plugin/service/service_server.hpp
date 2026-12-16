@@ -9,6 +9,7 @@
 #include <utility>
 #include <dds/dds.h>
 #include <dds/dds.hpp>
+#include <advrf_middleware_core/utils/log.hpp>
 
 namespace advrf::cyclonedds_plugin {
 
@@ -97,7 +98,12 @@ public:
             if (!infos[0].valid_data || !callback_) continue;
 
             Response response = callback_(request);
-            dds_write(c_writer_, &response);
+            const auto result = dds_write(c_writer_, &response);
+            if (result < 0) {
+                LOG_ERROR("Cyclone DDS service: failed to publish reply, return code {}", result);
+            } else {
+                LOG_INFO("Cyclone DDS service: reply published");
+            }
         }
     }
 

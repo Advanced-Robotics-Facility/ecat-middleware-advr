@@ -71,8 +71,10 @@ int main(int argc, char** argv)
         LOG_INFO("Configuration: {}; DDS domain: {}; publishers: {} Hz; subscribers: {} Hz; service: {} Hz",
                  path.string(), config.dds.domain_id, runtime.rate_publishers,
                  runtime.rate_subscribers, runtime.rate_service);
+        
         exec.start();
         return 0;
+
     } catch (const std::exception& e) {
         LOG_ERROR("{}", e.what());
         return 1;
