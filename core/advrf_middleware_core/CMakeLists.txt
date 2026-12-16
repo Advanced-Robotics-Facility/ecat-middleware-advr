@@ -38,7 +38,7 @@ target_link_libraries(advrf_middleware_core
     PUBLIC
         ecat_master::ecat_master_pb
         spdlog::spdlog
-        yaml-cpp::yaml-cpp        
+        yaml-cpp        
 )
 
 # Shared test headers are available to separately built plugin test packages.
