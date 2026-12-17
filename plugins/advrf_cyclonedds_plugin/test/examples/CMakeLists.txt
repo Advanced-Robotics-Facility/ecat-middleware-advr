@@ -2,6 +2,7 @@
 add_subdirectory(001_publisher)
 add_subdirectory(002_service)
 add_subdirectory(003_subscriber)
+add_subdirectory(004_motor)
 
 
 # prefix executables with "cyclonedds_examples_"
