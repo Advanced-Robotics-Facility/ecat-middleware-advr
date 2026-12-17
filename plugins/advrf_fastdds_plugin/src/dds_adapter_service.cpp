@@ -24,7 +24,10 @@ ResponseDDS DDSAdapterService::process_request_dds(const RequestDDS& request)
 {
     RequestProtobuf pb_req;
     advrf::dds_common::convert::protobuf::from_dds(request, pb_req);
+    LOG_INFO("Fast DDS service: received request type {}", static_cast<int>(pb_req.type()));
     ResponseProtobuf pb_resp = this->process_request(pb_req);
+    LOG_INFO("Fast DDS service: master reply for request type {}, reply type {}, message size {} bytes",
+             static_cast<int>(pb_req.type()), static_cast<int>(pb_resp.type()), pb_resp.msg().size());
     ResponseDDS resp;
     advrf::dds_common::convert::dds::from_protobuf(pb_resp, resp);
     resp.request_id() = request.request_id();
