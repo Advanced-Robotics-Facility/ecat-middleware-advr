@@ -1,6 +1,7 @@
 add_subdirectory(001_publisher)
 add_subdirectory(002_subscriber)
 add_subdirectory(003_service)
+add_subdirectory(004_motor)
 
 
 MESSAGE(STATUS "FASTDDSEXAMPLES \n\n\n Build type: ${CMAKE_BUILD_TYPE}")
