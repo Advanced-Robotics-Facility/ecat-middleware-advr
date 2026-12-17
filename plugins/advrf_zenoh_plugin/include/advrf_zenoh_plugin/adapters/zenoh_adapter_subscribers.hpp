@@ -7,6 +7,7 @@
 
 #include <advrf_middleware_core/adapters/adapter_subscribers.hpp>
 #include <advrf_middleware_core/config/config_topics.hpp>
+#include <advrf_middleware_core/utils/ecat_discover.hpp>
 #include <protobuf/ecat_pdo.pb.h>
 
 #include "advrf_zenoh_plugin/config/wire_format.hpp"

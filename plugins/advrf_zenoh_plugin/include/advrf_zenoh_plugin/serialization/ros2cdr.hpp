@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <vector>
 
+#include <advrf_middleware_core/utils/ecat_discover.hpp>
 #include <protobuf/ecat_pdo.pb.h>
 
 ///// SERIALIZATION /////
