@@ -131,7 +131,7 @@ public:
             if (result != eprosima::fastdds::dds::RETCODE_OK) {
                 LOG_ERROR("Fast DDS service: failed to publish reply, return code {}", result);
             } else {
-                LOG_INFO("Fast DDS service: reply published");
+                LOG_DEBUG("Fast DDS service: reply published");
             }
         }
     }

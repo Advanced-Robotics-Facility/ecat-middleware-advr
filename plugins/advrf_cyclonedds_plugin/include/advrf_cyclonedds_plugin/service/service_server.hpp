@@ -102,7 +102,7 @@ public:
             if (result < 0) {
                 LOG_ERROR("Cyclone DDS service: failed to publish reply, return code {}", result);
             } else {
-                LOG_INFO("Cyclone DDS service: reply published");
+                LOG_DEBUG("Cyclone DDS service: reply published");
             }
         }
     }
