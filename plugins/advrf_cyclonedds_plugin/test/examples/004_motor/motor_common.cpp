@@ -213,6 +213,15 @@ namespace {
             r.request().ctrl_cmd().type() = kind;
             r.request().ctrl_cmd().board_id() = options_.id;
             r.request().ctrl_cmd().value() = msg::POSITION;
+            if (kind == msg::CTRL_CMD_START) {
+                auto &start_gains = r.request().ctrl_cmd().gains();
+                start_gains.type() = msg::POSITION;
+                start_gains.pos_kp() = gains[0];
+                start_gains.pos_kd() = gains[1];
+                start_gains.tor_kp() = gains[2];
+                start_gains.tor_kd() = gains[3];
+                start_gains.tor_ki() = gains[4];
+            }
             call(r);
         }
 
