@@ -62,9 +62,9 @@ int main(int argc, char** argv)
 
         namespace watchdog = advrf::middleware::watchdog;
         // 10ms warning
-        command_watchdog->register_action(std::chrono::milliseconds(10), watchdog::actions::warn_timeout(), watchdog::options::Repeat::Periodic);
+        command_watchdog->register_action(std::chrono::milliseconds(8), watchdog::actions::warn_timeout(), watchdog::options::Repeat::Periodic);
         // 100ms stop motors
-        command_watchdog->register_action(std::chrono::milliseconds(100),
+        command_watchdog->register_action(std::chrono::milliseconds(10),
                                   watchdog::actions::stop_motors(ecat_map, service, command_watchdog),
                                   watchdog::options::Repeat::Once, watchdog::options::OnTrigger::EnterFault);
 
